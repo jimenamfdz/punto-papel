@@ -188,6 +188,16 @@ class PersistenciaPostgresTest {
             assertEquals(2, resumen.get("totalVentas").asInt());
             assertEquals(136.80, resumen.get("importeTotal").asDouble());
             assertEquals(6, resumen.get("unidadesVendidas").asInt());
+            assertEquals(401, peticionSinCredenciales(app, "GET", "/api/panel").statusCode());
+            assertEquals(403, peticionComo(app, "GET", "/api/panel", null, "caja:prueba123").statusCode());
+            var panel = mapper.readTree(peticion(app, "GET", "/api/panel", null).body());
+            assertEquals(7, panel.get("dias").size());
+            var hoy = panel.get("dias").get(6);
+            assertEquals(136.80, hoy.get("ingresos").asDouble());
+            assertEquals(2, hoy.get("operaciones").asInt());
+            assertEquals(6, hoy.get("unidades").asInt());
+            assertEquals(2, panel.get("destacados").size());
+            assertEquals(id, panel.get("alertas").get(0).get("id").asText());
             String ultima = """
                     {"articulos":[{"productoId":"%s","cantidad":1}],"recibido":0.10}
                     """.formatted(goma);

@@ -230,6 +230,61 @@ function queryString() {
   return params.toString() ? `?${params}` : '';
 }
 
+const lastTicket = document.querySelector('#ultimo-ticket');
+
+function ticketActions(id) {
+  const group = document.createElement('div');
+  group.className = 'ticket-actions';
+  const status = document.createElement('small');
+  status.setAttribute('role', 'status');
+  for (const print of [false, true]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button edit';
+    button.textContent = print ? 'Imprimir' : 'Descargar PDF';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      status.textContent = 'Preparando ticket…';
+      const preview = print ? window.open('', '_blank') : null;
+      try {
+        if (print && !preview) {
+          status.textContent = 'Permite abrir pestañas o descarga el PDF para imprimirlo.';
+          return;
+        }
+        if (preview) {
+          preview.opener = null;
+          preview.document.title = 'Ticket de Punto & Papel';
+          preview.document.body.textContent = 'Preparando ticket…';
+        }
+        const response = await apiFetch(`/api/ventas/${id}/ticket`);
+        if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) {
+          throw new Error();
+        }
+        const url = URL.createObjectURL(await response.blob());
+        if (print) {
+          preview.location.replace(url);
+          status.textContent = 'Selecciona Imprimir en el visor de PDF.';
+        } else {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `ticket-${id}.pdf`;
+          link.click();
+          status.textContent = '';
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 120000);
+      } catch {
+        preview?.close();
+        status.textContent = 'No se pudo abrir el ticket. Intenta de nuevo desde el historial.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+    group.append(button);
+  }
+  group.append(status);
+  return group;
+}
+
 function renderSales(sales) {
   const groups = new Map();
   for (const sale of sales) {
@@ -242,6 +297,10 @@ function renderSales(sales) {
     const details = lines.map(line => `<strong>${line.cantidad} × ${escapeHtml(line.nombreProducto)}</strong>`).join('');
     return `<div class="sale-row"><div>${details}<small>${new Date(lines[0].fecha).toLocaleString('es-MX')}</small></div><strong>${formatPrice(total / 100)}</strong></div>`;
   }).join('') : '<p class="empty-state">No hay ventas para estos filtros.</p>';
+  const ids = [...groups.keys()];
+  salesList.querySelectorAll('.sale-row').forEach((row, index) => {
+    row.firstElementChild.append(ticketActions(ids[index]));
+  });
 }
 
 function renderSummary(summary) {
@@ -402,6 +461,7 @@ function cents(amount) {
 }
 
 function saleNotice(text, error = false) {
+  lastTicket.replaceChildren();
   saleMessage.textContent = text;
   saleMessage.classList.toggle('error', error);
 }
@@ -513,6 +573,7 @@ checkout.addEventListener('submit', async event => {
     }
     resetCart();
     saleNotice(`Venta registrada por ${formatPrice(body.total)}. Cambio: ${formatPrice(body.cambio)}.`);
+    lastTicket.append(ticketActions(body.id));
     await Promise.all([loadProducts(), loadSales()]);
   } catch {
     saleNotice('No se pudo confirmar el cobro. Revisa el historial antes de intentarlo de nuevo.', true);

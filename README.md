@@ -44,6 +44,7 @@ mvn test
 - `POST /api/ventas/carrito` — cobra varios productos en efectivo en una sola operación.
 - `POST /api/ventas/productos/{productoId}` — registra una venta y descuenta existencias.
 - `GET /api/ventas` — consulta el historial de ventas, con filtros opcionales.
+- `GET /api/ventas/{id}/ticket` — genera el PDF del cobro o de una venta individual.
 - `GET /api/ventas/resumen` — devuelve totales y desglose agrupado por producto.
 
 ## Flujo de ramas
@@ -136,6 +137,20 @@ es insuficiente, se rechaza toda la compra sin descontar unidades.
 La API del historial conserva una línea por producto. Las líneas de una misma compra
 comparten `cobroId` y fecha. La pantalla y el resumen cuentan una sola operación.
 Al filtrar por producto solo se suman las líneas correspondientes.
+
+### Descargar o imprimir un ticket
+
+Después de confirmar una compra, usa **Descargar PDF** o **Imprimir**. En la pestaña del PDF, elige el icono de impresora. Ambos
+botones también aparecen en **Ventas recientes** para vendedores y administradores.
+Si el navegador no abre la impresión, descarga el archivo e imprímelo desde el visor
+de PDF. El diseño usa papel de 80 mm, pesos mexicanos y hora de Ciudad de México.
+
+Para recuperar el comprobante por API, usa HTTP Basic y
+`GET /api/ventas/{id}/ticket`. Envía el ID del cobro (`cobroId` en el historial)
+o el ID de la venta si es individual. El ticket incluye la compra completa aunque
+el historial esté filtrado por producto. Los nombres y precios corresponden al
+momento de la venta. En ventas individuales sin datos de pago, el ticket indica
+que no se registraron el efectivo y el cambio. Un folio inexistente devuelve 404.
 
 ### Registrar una venta individual
 

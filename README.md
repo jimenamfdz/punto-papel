@@ -552,3 +552,6 @@ y [autenticación de PostgreSQL](https://www.postgresql.org/docs/17/auth-passwor
 ## Autoría
 
 Proyecto personal desarrollado paso a paso como parte de un portafolio profesional.
+
+Para presentar el proyecto, consulta la [ficha profesional](docs/PORTAFOLIO.md) y
+la [política de seguridad](SECURITY.md).

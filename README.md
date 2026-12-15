@@ -32,6 +32,31 @@ Los productos y las ventas ya se guardan en PostgreSQL mediante transacciones.
 mvn test
 ```
 
+## Configuración y respaldos
+
+Para iniciar la aplicación con Docker, copia `.env.example` a `.env`, cambia
+`DB_PASSWORD` y, si todavía no existe un administrador, define
+`ADMIN_INICIAL_USUARIO` y `ADMIN_INICIAL_PASSWORD`. La contraseña inicial solo
+se aplica cuando no hay ningún administrador activo.
+
+El script `scripts/postgres-backup.sh` crea respaldos portables de PostgreSQL:
+
+```bash
+scripts/postgres-backup.sh backup
+scripts/postgres-backup.sh list
+```
+
+Una restauración reemplaza los datos actuales y requiere una confirmación
+explícita para evitar accidentes:
+
+```bash
+RESTORE_CONFIRM=punto_papel scripts/postgres-backup.sh restore .local/backups/punto_papel_YYYYMMDD_HHMMSS.dump
+```
+
+Los respaldos se guardan en `.local/backups`, una carpeta excluida de Git.
+En producción usa secretos gestionados y ejecuta respaldos periódicos fuera del
+servidor de la aplicación.
+
 ## Endpoints actuales
 
 - `GET /api/saludo`

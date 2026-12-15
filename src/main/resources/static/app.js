@@ -27,6 +27,9 @@ const logoutButton = document.querySelector('#logout');
 const userForm = document.querySelector('#user-form');
 const userList = document.querySelector('#user-list');
 const userAdminMessage = document.querySelector('#user-admin-message');
+const accountPanel = document.querySelector('#account-panel');
+const passwordForm = document.querySelector('#password-form');
+const passwordMessage = document.querySelector('#password-message');
 let currentUser = null;
 
 function authHeader() {
@@ -66,6 +69,7 @@ function endSession(messageText = '') {
   appContent.classList.add('hidden');
   document.querySelector('.reports').classList.add('hidden');
   document.querySelector('#user-admin').classList.add('hidden');
+  accountPanel.classList.add('hidden');
   filterForm.reset();
   salesList.replaceChildren();
   userList.replaceChildren();
@@ -90,6 +94,7 @@ function startSession(credentials, user) {
   currentUserBadge.textContent = `${user.nombreUsuario} · ${user.rol}`;
   currentUserBadge.classList.remove('hidden');
   logoutButton.classList.remove('hidden');
+  accountPanel.classList.remove('hidden');
   document.querySelectorAll('.admin-only').forEach(element => {
     element.classList.toggle('hidden', user.rol !== 'ADMIN');
   });
@@ -352,6 +357,7 @@ function renderUsers(users) {
           <option value="VENDEDOR" ${user.rol === 'VENDEDOR' ? 'selected' : ''}>VENDEDOR</option>
         </select>
         <button class="button secondary" type="button" data-status="${user.id}" data-active="${user.activo}">${user.activo ? 'Desactivar' : 'Activar'}</button>
+        <button class="button edit" type="button" data-password="${user.id}" data-username="${escapeHtml(user.nombreUsuario)}">Restablecer contraseña</button>
       </div>
     </div>`).join('');
   userList.querySelectorAll('[data-role]').forEach(select => {
@@ -359,6 +365,9 @@ function renderUsers(users) {
   });
   userList.querySelectorAll('[data-status]').forEach(button => {
     button.addEventListener('click', () => updateUserStatus(button.dataset.status, button.dataset.active !== 'true'));
+  });
+  userList.querySelectorAll('[data-password]').forEach(button => {
+    button.addEventListener('click', () => resetUserPassword(button.dataset.password, button.dataset.username));
   });
 }
 
@@ -406,6 +415,30 @@ async function updateUser(path, payload, method = 'PATCH') {
 
 function updateUserRole(id, rol) { updateUser(`/api/usuarios/${id}/rol`, { rol }); }
 function updateUserStatus(id, activo) { updateUser(`/api/usuarios/${id}/estado`, { activo }); }
+
+async function resetUserPassword(id, username) {
+  const password = prompt(`Nueva contraseña para ${username} (mínimo 8 caracteres):`);
+  if (password === null) return;
+  await updateUser(`/api/usuarios/${id}/contrasena`, { password });
+}
+
+passwordForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  passwordMessage.textContent = 'Actualizando…';
+  passwordMessage.classList.remove('error');
+  try {
+    const response = await apiFetch('/api/usuarios/mi-contrasena', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(passwordForm)))
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.mensaje || 'No se pudo cambiar la contraseña.');
+    endSession('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
+  } catch (error) {
+    passwordMessage.textContent = error.message;
+    passwordMessage.classList.add('error');
+  }
+});
 
 function editProduct(product) {
   fields.id.value = product.id;

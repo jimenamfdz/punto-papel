@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -31,6 +33,14 @@ public class UsuarioController {
         return servicio.iniciarSesion(solicitud);
     }
 
+    @PatchMapping("/mi-contrasena")
+    public ResponseEntity<Void> cambiarMiContrasena(
+            @AuthenticationPrincipal UserDetails usuario,
+            @RequestBody CambioContrasenaRequest solicitud) {
+        servicio.cambiarContrasena(usuario.getUsername(), solicitud);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping
     public List<UsuarioRespuesta> listar() {
         return servicio.listar();
@@ -46,5 +56,11 @@ public class UsuarioController {
     public ResponseEntity<UsuarioRespuesta> cambiarRol(
             @PathVariable("id") UUID id, @RequestBody RolUsuarioRequest solicitud) {
         return ResponseEntity.of(servicio.cambiarRol(id, solicitud.rol()));
+    }
+
+    @PatchMapping("/{id}/contrasena")
+    public ResponseEntity<UsuarioRespuesta> restablecerContrasena(
+            @PathVariable("id") UUID id, @RequestBody RestablecerContrasenaRequest solicitud) {
+        return ResponseEntity.of(servicio.restablecerContrasena(id, solicitud));
     }
 }

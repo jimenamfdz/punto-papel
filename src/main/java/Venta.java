@@ -15,6 +15,15 @@ public class Venta {
     private UUID id = UUID.randomUUID();
     private UUID productoId;
     private UUID cobroId;
+    @Column(precision = 20, scale = 8)
+    private java.math.BigDecimal costoUnitario;
+
+    java.math.BigDecimal costoUnitario() { return costoUnitario; }
+
+    public Venta(Producto producto, int cantidad) {
+        this(producto.getId(), producto.getNombre(), producto.getPrecio(), cantidad);
+        this.costoUnitario = producto.costoPromedio();
+    }
     @Column(nullable = false)
     private final String nombreProducto;
     @Column(nullable = false)
@@ -59,6 +68,7 @@ public class Venta {
         this(producto.getId(), producto.getNombre(),
                 java.math.BigDecimal.valueOf(producto.getPrecio())
                         .setScale(2, java.math.RoundingMode.HALF_UP).doubleValue(), cantidad);
+        this.costoUnitario = producto.costoPromedio();
         this.cobroId = cobro.getId();
         this.fecha = cobro.getFecha();
     }

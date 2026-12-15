@@ -27,7 +27,7 @@ public class ServicioVentasPersistente {
         }
         return inventario.bloquearPorId(productoId).map(producto -> {
             producto.vender(cantidad);
-            return ventas.save(new Venta(producto.getId(), producto.getNombre(), producto.getPrecio(), cantidad));
+            return ventas.save(new Venta(producto, cantidad));
         });
     }
 

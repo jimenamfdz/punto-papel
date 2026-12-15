@@ -59,6 +59,28 @@ public class UsuarioService {
         });
     }
 
+    @Transactional
+    public void cambiarContrasena(String nombreUsuario, CambioContrasenaRequest solicitud) {
+        solicitud.validar();
+        Usuario usuario = usuarios.findByNombreUsuario(nombreUsuario.toLowerCase())
+                .filter(Usuario::isActivo)
+                .orElseThrow(CredencialesInvalidasException::new);
+        if (!coincideContrasena(solicitud.actualPassword(), usuario)) {
+            throw new CredencialesInvalidasException();
+        }
+        usuario.cambiarPasswordHash(passwordEncoder.encode(solicitud.nuevaPassword()));
+        usuarios.save(usuario);
+    }
+
+    @Transactional
+    public Optional<UsuarioRespuesta> restablecerContrasena(UUID id, RestablecerContrasenaRequest solicitud) {
+        solicitud.validar();
+        return usuarios.findById(id).map(usuario -> {
+            usuario.cambiarPasswordHash(passwordEncoder.encode(solicitud.password()));
+            return UsuarioRespuesta.desde(usuarios.save(usuario));
+        });
+    }
+
     boolean coincideContrasena(String password, Usuario usuario) {
         return passwordEncoder.matches(password, usuario.getPasswordHash());
     }

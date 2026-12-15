@@ -129,4 +129,39 @@ class UsuarioApiTest {
         assertFalse(actualizado.isActivo());
         assertEquals(Rol.ADMIN, actualizado.getRol());
     }
+
+    @Test
+    void usuarioPuedeCambiarSuContrasenaConLaActual() {
+        AlmacenUsuariosMemoria almacen = new AlmacenUsuariosMemoria();
+        var servicio = new UsuarioService(almacen);
+        servicio.registrar(new UsuarioRequest("ana", "secreto123", Rol.VENDEDOR));
+
+        servicio.cambiarContrasena("ana", new CambioContrasenaRequest("secreto123", "nueva1234"));
+
+        Usuario usuario = almacen.findByNombreUsuario("ana").orElseThrow();
+        assertTrue(servicio.coincideContrasena("nueva1234", usuario));
+        assertFalse(servicio.coincideContrasena("secreto123", usuario));
+    }
+
+    @Test
+    void rechazaCambiarContrasenaConLaActualIncorrecta() {
+        AlmacenUsuariosMemoria almacen = new AlmacenUsuariosMemoria();
+        var servicio = new UsuarioService(almacen);
+        servicio.registrar(new UsuarioRequest("ana", "secreto123", Rol.VENDEDOR));
+
+        org.junit.jupiter.api.Assertions.assertThrows(CredencialesInvalidasException.class,
+                () -> servicio.cambiarContrasena("ana", new CambioContrasenaRequest("incorrecta", "nueva1234")));
+    }
+
+    @Test
+    void administradorPuedeRestablecerContrasena() {
+        AlmacenUsuariosMemoria almacen = new AlmacenUsuariosMemoria();
+        var servicio = new UsuarioService(almacen);
+        UsuarioRespuesta creado = servicio.registrar(new UsuarioRequest("ana", "secreto123", Rol.VENDEDOR));
+
+        servicio.restablecerContrasena(creado.id(), new RestablecerContrasenaRequest("reinicio123"));
+
+        Usuario usuario = almacen.findById(creado.id()).orElseThrow();
+        assertTrue(servicio.coincideContrasena("reinicio123", usuario));
+    }
 }

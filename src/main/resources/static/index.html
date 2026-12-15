@@ -229,6 +229,22 @@
     <p id="user-admin-message" class="message" role="status"></p>
   </section>
 
+  <section id="account-panel" class="panel account-panel hidden">
+    <div class="panel-heading">
+      <div><p class="eyebrow">Mi cuenta</p><h2>Cambiar contraseña</h2></div>
+    </div>
+    <form id="password-form">
+      <label>Contraseña actual
+        <input name="actualPassword" type="password" required autocomplete="current-password">
+      </label>
+      <label>Nueva contraseña
+        <input name="nuevaPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+      </label>
+      <button type="submit" class="button secondary">Actualizar contraseña</button>
+    </form>
+    <p id="password-message" class="message" role="status"></p>
+  </section>
+
   <script src="/app.js" defer></script>
 </body>
 </html>

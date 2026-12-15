@@ -74,4 +74,11 @@ public class Usuario {
         if (nuevoRol == null) throw new IllegalArgumentException("El rol es obligatorio.");
         rol = nuevoRol;
     }
+
+    public void cambiarPasswordHash(String nuevoPasswordHash) {
+        if (nuevoPasswordHash == null || nuevoPasswordHash.isBlank()) {
+            throw new IllegalArgumentException("La contraseña debe almacenarse como hash.");
+        }
+        passwordHash = nuevoPasswordHash;
+    }
 }

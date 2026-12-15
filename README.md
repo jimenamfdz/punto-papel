@@ -371,6 +371,16 @@ los cambios se envían a la misma API REST y se guardan en PostgreSQL.
 La interfaz se sirve desde `src/main/resources/static` y no requiere un servidor
 frontend separado.
 
+### Contraseñas
+
+Cada usuario autenticado puede cambiar su contraseña desde **Mi cuenta**. El
+cambio solicita la contraseña actual, conserva solo el hash BCrypt y cierra la
+sesión para que la nueva credencial se use desde el siguiente acceso. Un
+administrador puede restablecer la contraseña de otro usuario desde **Usuarios
+y roles**. Esta recuperación operativa no envía contraseñas por correo; para
+publicar un flujo de recuperación por email habrá que conectar un proveedor de
+correo y guardar direcciones verificadas.
+
 La pantalla web inicia con un formulario de acceso. Después del login conserva
 las credenciales únicamente en `sessionStorage` para enviar HTTP Basic a las
 llamadas protegidas; al cerrar sesión se eliminan. La interfaz también oculta

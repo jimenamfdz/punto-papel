@@ -24,6 +24,7 @@ const loginPassword = document.querySelector('#login-password');
 const loginMessage = document.querySelector('#login-message');
 const currentUserBadge = document.querySelector('#current-user');
 const logoutButton = document.querySelector('#logout');
+const userForm = document.querySelector('#user-form');
 const userList = document.querySelector('#user-list');
 const userAdminMessage = document.querySelector('#user-admin-message');
 let currentUser = null;
@@ -62,6 +63,8 @@ function endSession(messageText = '') {
   filterForm.reset();
   salesList.replaceChildren();
   userList.replaceChildren();
+  userForm.reset();
+  userAdminMessage.textContent = "";
   loginPanel.classList.remove('hidden');
   currentUserBadge.classList.add('hidden');
   logoutButton.classList.add('hidden');
@@ -293,17 +296,30 @@ async function loadUsers() {
   }
 }
 
-async function updateUser(path, payload) {
+userForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = userForm.querySelector('button');
+  button.disabled = true;
+  try {
+    const payload = Object.fromEntries(new FormData(userForm));
+    if (await updateUser('/api/usuarios', payload, 'POST')) userForm.reset();
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function updateUser(path, payload, method = 'PATCH') {
   userAdminMessage.textContent = 'Guardando…';
   userAdminMessage.classList.remove('error');
   try {
     const response = await apiFetch(path, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.mensaje || 'No se pudo actualizar el usuario.');
-    userAdminMessage.textContent = 'Usuario actualizado.';
+    userAdminMessage.textContent = method === 'POST' ? 'Usuario creado.' : 'Usuario actualizado.';
     await loadUsers();
+    return true;
   } catch (error) {
     userAdminMessage.textContent = error.message;
     userAdminMessage.classList.add('error');

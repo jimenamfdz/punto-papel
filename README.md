@@ -256,11 +256,33 @@ La base de datos ya incluye la tabla `usuarios`, con nombre de usuario único,
 contraseña almacenada como hash, estado activo y uno de estos roles: `ADMIN` o
 `VENDEDOR`.
 
-Para registrar un usuario envía una contraseña de al menos ocho caracteres a
-`POST /api/usuarios`:
+### Primer acceso
+
+Si ya tienes un administrador activo, entra con esa cuenta. Si no hay ninguno,
+configura un nombre nuevo y una contraseña temporalmente en la terminal antes
+de iniciar la app. En macOS con zsh, carga primero las variables de la base y usa
+
+```zsh
+export ADMIN_INICIAL_USUARIO=encargada
+read -rs "ADMIN_INICIAL_PASSWORD?Contraseña inicial (mínimo 8 caracteres): "
+export ADMIN_INICIAL_PASSWORD
+mvn spring-boot:run
+```
+
+Para Docker sustituye el último comando por `docker compose up --build`.
+Una vez creada la cuenta, detén la app, ejecuta
+`unset ADMIN_INICIAL_USUARIO ADMIN_INICIAL_PASSWORD` y vuelve a iniciarla sin
+esas variables. La cuenta se conserva. Si ya existe un administrador activo,
+el arranque ignora ambas variables. No se sobrescriben usuarios existentes.
+
+### Crear más cuentas
+
+En **Usuarios y roles** un administrador puede crear vendedores y administradores.
+La API exige el rol `ADMIN` para `POST /api/usuarios`. Sin credenciales devuelve
+401 y con una cuenta de vendedor devuelve 403. Ejemplo con HTTP Basic
 
 ```bash
-curl -i -X POST http://localhost:8080/api/usuarios \
+curl -i -u encargada -X POST http://localhost:8080/api/usuarios \
   -H 'Content-Type: application/json' \
   -d '{"nombreUsuario":"ana","password":"secreto123","rol":"VENDEDOR"}'
 ```

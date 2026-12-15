@@ -142,6 +142,21 @@
     <div class="panel-heading">
       <div><p class="eyebrow">Administración</p><h2>Usuarios y roles</h2></div>
     </div>
+    <form id="user-form">
+      <label>Usuario
+        <input name="nombreUsuario" required maxlength="80" autocomplete="off" placeholder="Ej. caja1">
+      </label>
+      <label>Contraseña
+        <input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+      </label>
+      <label>Rol
+        <select name="rol">
+          <option value="VENDEDOR">Vendedor</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </label>
+      <button type="submit" class="button primary">Crear usuario</button>
+    </form>
     <div id="user-list" class="user-list"><p class="empty-state">Cargando usuarios…</p></div>
     <p id="user-admin-message" class="message" role="status"></p>
   </section>

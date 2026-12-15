@@ -87,3 +87,9 @@ select { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-
 }
 
 .reports > :only-child, .reports > .hidden + .panel { grid-column: 1 / -1; }
+
+#user-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: end; gap: 12px; margin: 18px 0; }
+#user-form label { margin: 0; min-width: 0; }
+#user-form input, #user-form select { margin-top: 6px; font-weight: 400; }
+#user-form button { min-height: 44px; }
+@media (max-width: 800px) { #user-form { grid-template-columns: 1fr; } }

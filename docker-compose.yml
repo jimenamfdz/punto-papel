@@ -20,6 +20,8 @@ services:
       db:
         condition: service_healthy
     environment:
+      ADMIN_INICIAL_USUARIO: ${ADMIN_INICIAL_USUARIO:-}
+      ADMIN_INICIAL_PASSWORD: ${ADMIN_INICIAL_PASSWORD:-}
       DB_URL: jdbc:postgresql://db:5432/punto_papel
       DB_USERNAME: ${DB_USERNAME:-punto_papel}
       DB_PASSWORD: ${DB_PASSWORD:?Configura DB_PASSWORD en .env}

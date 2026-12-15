@@ -35,8 +35,7 @@ public class SeguridadConfig {
                 .sessionManagement(sesiones -> sesiones.sessionCreationPolicy(
                         org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reglas -> reglas
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/usuarios",
-                                "/api/usuarios/login").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/usuarios/login").permitAll()
                         .requestMatchers("/api/saludo", "/", "/index.html", "/swagger-ui.html",
                                 "/swagger-ui/**", "/v3/api-docs/**",
                                 "/styles.css", "/app.js", "/css/**", "/js/**", "/favicon.ico").permitAll()

@@ -27,19 +27,25 @@ class PersistenciaPostgresTest {
     private ServletWebServerApplicationContext iniciarAplicacion() {
         return (ServletWebServerApplicationContext) new SpringApplicationBuilder(PuntoPapelApplication.class)
                 .run("--server.port=0", "--server.address=127.0.0.1",
+                        "--ADMIN_INICIAL_USUARIO=admin", "--ADMIN_INICIAL_PASSWORD=secreto123",
                         "--spring.datasource.url=" + System.getenv("DB_INTEGRATION_TEST_URL"),
                         "--spring.main.banner-mode=off", "--logging.level.root=WARN");
     }
 
     private HttpResponse<String> peticion(ServletWebServerApplicationContext app,
                                           String metodo, String ruta, String cuerpo) throws Exception {
+        return peticionComo(app, metodo, ruta, cuerpo, "admin:secreto123");
+    }
+
+    private HttpResponse<String> peticionComo(ServletWebServerApplicationContext app,
+            String metodo, String ruta, String cuerpo, String credenciales) throws Exception {
         var constructor = HttpRequest.newBuilder(URI.create(
                         "http://127.0.0.1:" + app.getWebServer().getPort() + ruta))
                 .timeout(Duration.ofSeconds(15))
                 .header("Content-Type", "application/json");
-        if (!ruta.startsWith("/api/usuarios")) {
+        if (credenciales != null) {
             constructor.header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
-                    "admin:secreto123".getBytes()));
+                    credenciales.getBytes()));
         }
         var request = constructor.method(metodo, cuerpo == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(cuerpo)).build();
@@ -66,9 +72,15 @@ class PersistenciaPostgresTest {
                 assertEquals(200, peticionSinCredenciales(app, "GET", ruta).statusCode(), ruta);
             }
             assertEquals(401, peticionSinCredenciales(app, "GET", "/api/productos").statusCode());
-            // El registro es público; después todas las operaciones usan Basic Auth.
-            peticion(app, "POST", "/api/usuarios",
-                    "{\"nombreUsuario\":\"admin\",\"password\":\"secreto123\",\"rol\":\"ADMIN\"}");
+            String alta = mapper.writeValueAsString(new UsuarioRequest("otra", "prueba123", Rol.ADMIN));
+            String vendedor = mapper.writeValueAsString(new UsuarioRequest("caja", "prueba123", Rol.VENDEDOR));
+            String ruta = "/api/usuarios";
+            assertEquals(401, peticionComo(app, "POST", ruta, alta, null).statusCode());
+            assertEquals(401, peticionComo(app, "POST", ruta, vendedor, null).statusCode());
+            assertEquals(201, peticion(app, "POST", ruta, vendedor).statusCode());
+            assertEquals(403, peticionComo(app, "POST", ruta, alta, "caja:prueba123").statusCode());
+            assertEquals(201, peticion(app, "POST", ruta, alta).statusCode());
+            assertEquals(3, app.getBean(UsuarioRepository.class).count());
             var respuesta = peticion(app, "POST", "/api/productos",
                     mapper.writeValueAsString(new ProductoRequest(nombre, 20.0, 10, "Escolar")));
             assertEquals(201, respuesta.statusCode());

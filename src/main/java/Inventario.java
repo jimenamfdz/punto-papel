@@ -24,6 +24,17 @@ public class Inventario {
         return List.copyOf(productos.findAll());
     }
 
+    public List<Producto> getProductosPorCategoria(String categoria) {
+        if (categoria == null || categoria.isBlank()) {
+            return getProductos();
+        }
+        String categoriaNormalizada = categoria.trim().toLowerCase();
+        return productos.findAll().stream()
+                .filter(producto -> producto.getCategoria().trim().toLowerCase()
+                        .equals(categoriaNormalizada))
+                .toList();
+    }
+
     public List<Producto> getProductosConStockBajo() {
         return productos.findAll().stream()
                 .filter(Producto::tieneStockBajo)
@@ -36,8 +47,18 @@ public class Inventario {
 
     @Transactional
     public Optional<Producto> actualizarProducto(UUID id, String nombre, double precio, int existencias) {
+        return actualizarProducto(id, nombre, precio, existencias, null);
+    }
+
+    @Transactional
+    public Optional<Producto> actualizarProducto(
+            UUID id, String nombre, double precio, int existencias, String categoria) {
         return productos.findById(id).map(producto -> {
-            producto.actualizar(nombre, precio, existencias);
+            if (categoria == null) {
+                producto.actualizar(nombre, precio, existencias);
+            } else {
+                producto.actualizar(nombre, precio, existencias, categoria);
+            }
             return productos.save(producto);
         });
     }

@@ -37,7 +37,7 @@ input:focus { outline: 3px solid rgba(181, 83, 59, .18); border-color: var(--acc
 .button.primary:hover { background: var(--accent-dark); }
 .button.secondary { background: var(--soft); color: var(--accent-dark); }
 .button.edit { padding: 8px 11px; background: transparent; border: 1px solid var(--line); color: var(--accent-dark); }
-.hidden { display: none; }
+.hidden, .reports.hidden { display: none; }
 .message { min-height: 1.2em; margin: 16px 0 0; color: var(--success); font-size: .88rem; }
 .message.error { color: #a33b2f; }
 .product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 13px; }
@@ -71,3 +71,19 @@ select { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-
 @media (max-width: 600px) { .user-row { align-items: start; flex-direction: column; } .user-actions { width: 100%; } .user-actions select { flex: 1; } }
 @media (max-width: 950px) { .reports { grid-template-columns: 1fr; width: min(92vw, 620px); } }
 @media (max-width: 800px) { .topbar { align-items: start; } .layout { grid-template-columns: 1fr; width: min(92vw, 620px); margin-top: 24px; } .sales-panel { grid-column: auto; } .filters { grid-template-columns: 1fr 1fr; } .filters select, .filters .button { grid-column: span 2; } .summary-grid { grid-template-columns: 1fr; } }
+
+.catalog-panel, .product-card, .catalog-filters label { min-width: 0; overflow-wrap: anywhere; }
+.catalog-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; margin-bottom: 22px; }
+.catalog-filters label { margin: 0; }
+.catalog-filters input, .catalog-filters select { margin-top: 6px; font-weight: 400; }
+.catalog-filters .stock-filter { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.stock-filter input { width: auto; margin: 0; accent-color: var(--accent); }
+#limpiar-catalogo { justify-self: end; }
+.product-category { margin-bottom: 6px; color: var(--muted); font-size: .82rem; }
+.stock.low { color: var(--accent-dark); }
+@media (max-width: 560px) {
+  .catalog-filters, .product-list { grid-template-columns: 1fr; }
+  #limpiar-catalogo { justify-self: stretch; }
+}
+
+.reports > :only-child, .reports > .hidden + .panel { grid-column: 1 / -1; }

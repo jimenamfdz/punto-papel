@@ -17,6 +17,8 @@ public class Producto {
     private double precio;
     @Column(nullable = false)
     private int existencias;
+    @Column(nullable = false, length = 100)
+    private String categoria;
     @Column(name = "stock_minimo", nullable = false)
     private int stockMinimo;
 
@@ -25,10 +27,18 @@ public class Producto {
     }
 
     public Producto(String nombre, double precio, int existencias) {
-        actualizar(nombre, precio, existencias);
+        this(nombre, precio, existencias, "");
+    }
+
+    public Producto(String nombre, double precio, int existencias, String categoria) {
+        actualizar(nombre, precio, existencias, categoria);
     }
 
     public void actualizar(String nombre, double precio, int existencias) {
+        actualizar(nombre, precio, existencias, categoria);
+    }
+
+    public void actualizar(String nombre, double precio, int existencias, String categoria) {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre no puede estar vacío.");
         }
@@ -38,9 +48,14 @@ public class Producto {
         if (!Double.isFinite(precio) || precio <= 0) {
             throw new IllegalArgumentException("El precio debe ser mayor que cero.");
         }
+        String categoriaLimpia = categoria == null ? "" : categoria.trim();
+        if (categoriaLimpia.length() > 100) {
+            throw new IllegalArgumentException("La categoría no puede superar los 100 caracteres.");
+        }
         this.nombre = nombre;
         this.precio = precio;
         this.existencias = existencias;
+        this.categoria = categoriaLimpia;
     }
 
     public UUID getId() {
@@ -57,6 +72,12 @@ public class Producto {
 
     public double getPrecio() {
         return precio;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    public String getCategoria() {
+        return categoria;
     }
 
     @com.fasterxml.jackson.annotation.JsonInclude(

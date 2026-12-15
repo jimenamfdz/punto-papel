@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -23,8 +24,9 @@ public class ProductoController {
     }
 
     @GetMapping
-    public List<Producto> listarProductos() {
-        return inventario.getProductos();
+    public List<Producto> listarProductos(
+            @RequestParam(value = "categoria", required = false) String categoria) {
+        return inventario.getProductosPorCategoria(categoria);
     }
 
     @GetMapping("/stock-bajo")
@@ -42,7 +44,7 @@ public class ProductoController {
             @PathVariable("id") UUID id, @RequestBody ProductoRequest solicitud) {
         solicitud.validarCamposObligatorios();
         return ResponseEntity.of(inventario.actualizarProducto(
-                id, solicitud.nombre(), solicitud.precio(), solicitud.existencias()));
+                id, solicitud.nombre(), solicitud.precio(), solicitud.existencias(), solicitud.categoria()));
     }
 
     @PatchMapping("/{id}/stock-minimo")
@@ -58,7 +60,8 @@ public class ProductoController {
         Producto producto = new Producto(
                 solicitud.nombre(),
                 solicitud.precio(),
-                solicitud.existencias()
+                solicitud.existencias(),
+                solicitud.categoria()
         );
         inventario.registrarProducto(producto);
         return ResponseEntity.status(HttpStatus.CREATED).body(producto);

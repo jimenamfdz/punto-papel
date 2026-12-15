@@ -26,7 +26,8 @@ public class PanelController {
         this.productos = productos;
     }
 
-    public record Dia(LocalDate fecha, BigDecimal ingresos, long operaciones, long unidades) {}
+    public record Dia(LocalDate fecha, BigDecimal ingresos, long operaciones, long unidades,
+                      BigDecimal utilidadBruta, long unidadesSinCosto) {}
     public record Destacado(UUID id, String nombre, long unidades) {}
     public record Alerta(UUID id, String nombre, int existencias, int minimo) {}
     public record Panel(List<Dia> dias, List<Destacado> destacados, List<Alerta> alertas) {}
@@ -46,7 +47,7 @@ public class PanelController {
         var dias = new LinkedHashMap<LocalDate, Dia>();
         for (int i = 6; i >= 0; i--) {
             LocalDate fecha = hoy.minusDays(i);
-            dias.put(fecha, new Dia(fecha, BigDecimal.ZERO, 0, 0));
+            dias.put(fecha, new Dia(fecha, BigDecimal.ZERO, 0, 0, BigDecimal.ZERO, 0));
         }
         var ranking = new LinkedHashMap<UUID, Destacado>();
         Set<UUID> operaciones = new HashSet<>();
@@ -55,8 +56,16 @@ public class PanelController {
             Dia dia = dias.get(fecha);
             if (dia == null) continue;
             UUID cobro = linea.getCobroId() == null ? linea.getId() : linea.getCobroId();
+            BigDecimal utilidad = dia.utilidadBruta();
+            long pendientes = dia.unidadesSinCosto();
+            if (linea.costoUnitario() == null) {
+                pendientes += linea.getCantidad();
+            } else {
+                utilidad = utilidad.add(BigDecimal.valueOf(linea.getTotal()))
+                        .subtract(linea.costoUnitario().multiply(BigDecimal.valueOf(linea.getCantidad())));
+            }
             dias.put(fecha, new Dia(fecha, dia.ingresos().add(BigDecimal.valueOf(linea.getTotal())),
-                    dia.operaciones() + (operaciones.add(cobro) ? 1 : 0), dia.unidades() + linea.getCantidad()));
+                    dia.operaciones() + (operaciones.add(cobro) ? 1 : 0), dia.unidades() + linea.getCantidad(), utilidad, pendientes));
             ranking.compute(linea.getProductoId(), (id, previo) -> previo == null
                     ? new Destacado(id, linea.getNombreProducto(), linea.getCantidad())
                     : new Destacado(id, previo.nombre(), previo.unidades() + linea.getCantidad()));

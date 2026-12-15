@@ -1,6 +1,8 @@
 package com.puntoypapel.inventario;
 
 import java.util.UUID;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -17,6 +19,8 @@ public class Producto {
     private double precio;
     @Column(nullable = false)
     private int existencias;
+    @Column(precision = 20, scale = 8)
+    private BigDecimal costoPromedio;
     @Column(nullable = false, length = 100)
     private String categoria;
     @Column(name = "stock_minimo", nullable = false)
@@ -54,6 +58,7 @@ public class Producto {
         }
         this.nombre = nombre;
         this.precio = precio;
+        if (existencias > this.existencias) costoPromedio = null;
         this.existencias = existencias;
         this.categoria = categoriaLimpia;
     }
@@ -97,11 +102,41 @@ public class Producto {
         return existencias <= stockMinimo;
     }
 
+    BigDecimal costoPromedio() { return costoPromedio; }
+
+    private static void validarCosto(BigDecimal costo) {
+        if (costo == null || costo.signum() <= 0 || costo.scale() > 2 || costo.precision() - costo.scale() > 12) {
+            throw new IllegalArgumentException("Ingresa un costo positivo con hasta dos decimales.");
+        }
+    }
+
+    void establecerCostoInicial(BigDecimal costo) {
+        validarCosto(costo);
+        if (existencias == 0 || costoPromedio != null) {
+            throw new IllegalArgumentException("Solo se puede asignar el costo inicial a existencias sin costo.");
+        }
+        costoPromedio = costo;
+    }
+
+    void recibirCompra(int cantidad, BigDecimal costo) {
+        validarCosto(costo);
+        if (cantidad <= 0 || cantidad > Integer.MAX_VALUE - existencias) {
+            throw new IllegalArgumentException("Revisa la cantidad de unidades recibidas.");
+        }
+        if (existencias > 0 && costoPromedio == null) {
+            throw new IllegalArgumentException("Registra primero el costo de las existencias actuales.");
+        }
+        BigDecimal anterior = existencias == 0 ? BigDecimal.ZERO : costoPromedio.multiply(BigDecimal.valueOf(existencias));
+        costoPromedio = anterior.add(costo.multiply(BigDecimal.valueOf(cantidad)))
+                .divide(BigDecimal.valueOf(existencias + cantidad), 8, RoundingMode.HALF_UP);
+        existencias += cantidad;
+    }
+
     public void agregarExistencias(int cantidad) {
         if (cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad a agregar debe ser mayor que cero.");
         }
-        existencias = existencias + cantidad;
+        actualizar(nombre, precio, Math.addExact(existencias, cantidad));
     }
 
     public void vender(int cantidad) {

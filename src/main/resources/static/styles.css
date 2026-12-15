@@ -161,3 +161,33 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .panel-charts { grid-template-columns: minmax(0, 1fr); }
   .panel-charts section + section { border: 0; border-top: 1px solid var(--line); padding: 18px 0 0; }
 }
+
+.profit { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; margin-top: 18px; font-size: .9rem; }
+.profit strong { margin-left: 5px; }
+.profit small, #current-cost, .purchase-row small { color: var(--muted); font-size: .82rem; }
+#purchases { width: min(1180px, 86vw); margin: 24px auto 0; }
+#purchases summary { font: bold 1.35rem Georgia, serif; cursor: pointer; color: var(--accent-dark); }
+#purchases h3 { margin: 0 0 12px; font-size: 1.1rem; }
+.purchase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 24px; }
+#purchases input, #purchases select { margin-top: 6px; font-weight: 400; }
+#purchases form button { margin-top: 12px; }
+#purchases[aria-busy] form { opacity: .7; pointer-events: none; }
+#opening-form { background: var(--soft); border-radius: 12px; padding: 14px; }
+#opening-form label { margin: 0; }
+#opening-form button { background: white; }
+#supplier-list, #purchase-list { margin-top: 16px; max-height: 260px; overflow: auto; }
+.purchase-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: .9rem; overflow-wrap: anywhere; }
+.purchase-row small { display: block; margin-top: 4px; }
+#purchases + .layout { margin-top: 24px; }
+@media (max-width: 800px) {
+  #purchases { width: min(92vw, 620px); padding: 20px; }
+  .purchase-grid { grid-template-columns: minmax(0, 1fr); }
+  .purchase-grid label { min-width: 0; }
+}
+.purchase-row > strong { flex-shrink: 0; white-space: nowrap; }
+.purchase-row > div { min-width: 0; }
+#purchase-message { margin-bottom: 18px; }
+@media (max-width: 480px) {
+  #purchase-list .purchase-row { flex-wrap: wrap; gap: 6px; }
+  #purchase-list .purchase-row > strong { margin-left: auto; }
+}

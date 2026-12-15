@@ -54,6 +54,7 @@ function endSession(messageText = '') {
   sessionStorage.removeItem('punto-papel-credentials');
   sessionStorage.removeItem('punto-papel-user');
   currentUser = null;
+  clearPurchases();
   panelVersion++;
   dashboard.classList.add('hidden');
   dashboardBody.replaceChildren();
@@ -434,6 +435,9 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   const id = fields.id.value;
   const payload = { nombre: fields.nombre.value.trim(), categoria: fields.categoria.value.trim(), precio: Number(fields.precio.value), existencias: Number(fields.existencias.value) };
+  const previous = catalog.find(item => item.id === id);
+  if (previous && payload.existencias > previous.existencias &&
+      !confirm('Aumentar el stock manualmente dejará el costo promedio pendiente. Para conservarlo, usa Proveedores y compras. ¿Continuar con el ajuste?')) return;
   const url = id ? `/api/productos/${id}` : '/api/productos';
   const method = id ? 'PUT' : 'POST';
   saveButton.disabled = true;
@@ -444,7 +448,7 @@ form.addEventListener('submit', async event => {
     if (!response.ok) throw new Error(body.mensaje || 'No se pudo guardar el producto.');
     resetForm();
     showMessage(id ? 'Producto actualizado.' : 'Producto registrado.');
-    await Promise.all([loadProducts(), loadDashboard()]);
+    await Promise.all([loadProducts(), loadDashboard(), loadPurchases()]);
   } catch (error) {
     showMessage(error.message, true);
   } finally {
@@ -581,7 +585,7 @@ checkout.addEventListener('submit', async event => {
     resetCart();
     saleNotice(`Venta registrada por ${formatPrice(body.total)}. Cambio: ${formatPrice(body.cambio)}.`);
     lastTicket.append(ticketActions(body.id));
-    await Promise.all([loadProducts(), loadSales(), loadDashboard()]);
+    await Promise.all([loadProducts(), loadSales(), loadDashboard(), loadPurchases()]);
   } catch {
     saleNotice('No se pudo confirmar el cobro. Revisa el historial antes de intentarlo de nuevo.', true);
   } finally {
@@ -608,6 +612,8 @@ function renderDashboard({ dias, destacados, alertas }) {
   const today = dias.at(-1);
   const max = Math.max(0, ...dias.map(day => day.ingresos));
   const week = dias.reduce((sum, day) => sum + cents(day.ingresos), 0) / 100;
+  const pending = dias.reduce((sum, day) => sum + day.unidadesSinCosto, 0);
+  const profit = dias.reduce((sum, day) => sum + day.utilidadBruta, 0);
   const metrics = [
     ['Ingresos de hoy', formatPrice(today.ingresos)],
     ['Ventas de hoy', today.operaciones],
@@ -631,6 +637,11 @@ function renderDashboard({ dias, destacados, alertas }) {
     <small>Mínimo ${item.minimo}</small></li>`).join('');
   dashboardBody.innerHTML = `
     <div class="metrics">${metrics.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
+    <div class="profit">
+      <span>Utilidad bruta de hoy <strong>${today.unidadesSinCosto ? 'Pendiente' : formatPrice(today.utilidadBruta)}</strong></span>
+      <span>Últimos 7 días <strong>${pending ? 'Pendiente' : formatPrice(profit)}</strong></span>
+      <small>${pending ? pending + (pending === 1 ? ' unidad vendida' : ' unidades vendidas') + ' sin costo registrado en los últimos 7 días.' : 'Ingresos menos el costo de los artículos vendidos, antes de gastos.'}</small>
+    </div>
     <div class="panel-charts">
       <section><h3>Ingresos diarios</h3><p>Últimos 7 días · ${formatPrice(week)} MXN</p>
         <ul class="daily-bars">${bars}</ul></section>
@@ -674,7 +685,163 @@ async function loadDashboard() {
   }
 }
 
-refreshPanel.addEventListener('click', loadDashboard);
+refreshPanel.addEventListener('click', () => { loadDashboard(); loadPurchases(); });
+
+const purchases = document.querySelector('#purchases');
+const supplierForm = document.querySelector('#supplier-form');
+const cancelSupplier = document.querySelector('#cancel-supplier');
+const purchaseForm = document.querySelector('#purchase-form');
+const openingForm = document.querySelector('#opening-form');
+const purchaseProduct = document.querySelector('#purchase-product');
+const purchaseSupplier = document.querySelector('#purchase-supplier');
+const purchaseMessage = document.querySelector('#purchase-message');
+const supplierList = document.querySelector('#supplier-list');
+const purchaseList = document.querySelector('#purchase-list');
+let costItems = [];
+let purchaseVersion = 0;
+
+function purchaseNotice(text, error = false) {
+  purchaseMessage.textContent = text;
+  purchaseMessage.classList.toggle('error', error);
+}
+
+function editSupplier(supplier) {
+  supplierForm.dataset.id = supplier?.id || '';
+  supplierForm.elements.nombre.value = supplier?.nombre || '';
+  supplierForm.elements.contacto.value = supplier?.contacto || '';
+  supplierForm.querySelector('button').textContent = supplier ? 'Guardar cambios' : 'Agregar proveedor';
+  cancelSupplier.classList.toggle('hidden', !supplier);
+  if (supplier) supplierForm.elements.nombre.focus();
+}
+
+function clearPurchases() {
+  purchaseVersion++;
+  purchases.open = false;
+  purchases.classList.add('hidden');
+  costItems = [];
+  editSupplier(null);
+  purchaseForm.reset();
+  openingForm.reset();
+  for (const element of [purchaseSupplier, purchaseProduct, supplierList, purchaseList]) element.replaceChildren();
+  purchaseNotice('');
+  showCost();
+  updatePurchaseTotal();
+}
+
+function showCost() {
+  const item = costItems.find(entry => entry.id === purchaseProduct.value);
+  const missing = item && item.existencias > 0 && item.costoPromedio == null;
+  document.querySelector('#current-cost').textContent = !item ? 'Selecciona un producto del catálogo.'
+    : `${item.existencias} en stock · ${missing ? 'Falta el costo inicial' : item.existencias === 0
+      ? 'Sin existencias' : 'Costo promedio ' + formatPrice(item.costoPromedio)}`;
+  openingForm.classList.toggle('hidden', !missing);
+  purchaseForm.querySelector('button').disabled = !item || !!missing || purchaseSupplier.options.length < 2;
+}
+
+function updatePurchaseTotal() {
+  const total = Number(purchaseForm.elements.cantidad.value) * cents(purchaseForm.elements.costo.value);
+  document.querySelector('#purchase-total').value = formatPrice(total / 100);
+}
+
+async function purchaseApi(path, method = 'GET', payload) {
+  const response = await apiFetch('/api/compras' + path, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  const data = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(data?.mensaje || 'No se pudo completar la operación.');
+  return data;
+}
+
+async function loadPurchases(selectedSupplier = purchaseSupplier.value) {
+  if (currentUser?.rol !== 'ADMIN' || !purchases.open) return;
+  const version = ++purchaseVersion;
+  try {
+    const [suppliers, items, history] = await Promise.all([
+      purchaseApi('/proveedores'), purchaseApi('/productos'), purchaseApi('')
+    ]);
+    if (version !== purchaseVersion) return;
+    const selected = purchaseProduct.value;
+    costItems = items;
+    purchaseProduct.replaceChildren(new Option('Selecciona un producto', ''));
+    for (const item of items) purchaseProduct.append(new Option(item.nombre + ' · ' + item.id.slice(0, 6), item.id));
+    if (items.some(item => item.id === selected)) purchaseProduct.value = selected;
+    purchaseSupplier.replaceChildren(new Option(suppliers.length ? 'Selecciona un proveedor' : 'Agrega un proveedor', ''));
+    supplierList.replaceChildren();
+    for (const supplier of suppliers) {
+      purchaseSupplier.append(new Option(supplier.nombre, supplier.id));
+      const row = document.createElement('div');
+      row.className = 'purchase-row';
+      row.innerHTML = `<div><strong>${escapeHtml(supplier.nombre)}</strong><small>${escapeHtml(supplier.contacto)}</small></div>
+        <button type="button" class="button edit">Editar</button>`;
+      row.querySelector('button').onclick = () => editSupplier(supplier);
+      supplierList.append(row);
+    }
+    if (suppliers.some(s => s.id === selectedSupplier)) purchaseSupplier.value = selectedSupplier;
+    showCost();
+    purchaseList.innerHTML = history.length ? history.map(entry => `<div class="purchase-row">
+      <div><strong>${escapeHtml(entry.producto)} · ${entry.cantidad} × ${formatPrice(entry.costoUnitario)}</strong>
+      <small>${escapeHtml(entry.proveedor)} · ${new Date(entry.fecha).toLocaleString('es-MX', {timeZone: 'America/Mexico_City'})}</small></div>
+      <strong>${formatPrice(entry.total)}</strong></div>`).join('') : 'Todavía no hay compras.';
+  } catch {
+    if (version === purchaseVersion) purchaseNotice('No se pudieron actualizar las compras. Cierra y abre la sección para reintentar.', true);
+  }
+}
+
+purchases.addEventListener('toggle', () => { if (purchases.open) loadPurchases(); });
+cancelSupplier.onclick = () => editSupplier(null);
+purchaseProduct.onchange = () => {
+  openingForm.reset();
+  purchaseForm.elements.costo.value = '';
+  purchaseForm.elements.cantidad.value = '';
+  updatePurchaseTotal();
+  showCost();
+  purchaseNotice('');
+};
+purchaseForm.oninput = updatePurchaseTotal;
+
+purchases.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (purchases.hasAttribute('aria-busy')) return;
+  const target = event.target;
+  const productId = purchaseProduct.value;
+  const session = currentUser;
+  purchases.setAttribute('aria-busy', 'true');
+  purchaseNotice('Guardando…');
+  try {
+    let supplierId = purchaseSupplier.value;
+    if (target === supplierForm) {
+      const id = target.dataset.id;
+      const supplier = await purchaseApi('/proveedores' + (id ? '/' + id : ''), id ? 'PUT' : 'POST',
+        Object.fromEntries(new FormData(target)));
+      if (session !== currentUser) return;
+      supplierId = supplier.id;
+      editSupplier(null);
+      purchaseNotice('Proveedor guardado.');
+    } else {
+      const initial = target === openingForm;
+      const payload = { productoId: productId, costoUnitario: target.elements.costo.value };
+      if (!initial) {
+        payload.proveedorId = supplierId;
+        payload.cantidad = target.elements.cantidad.value;
+      }
+      const result = await purchaseApi(initial ? '/costo-inicial' : '', initial ? 'PATCH' : 'POST', payload);
+      if (session !== currentUser) return;
+      target.reset();
+      updatePurchaseTotal();
+      purchaseNotice(initial ? 'Costo inicial guardado.' : `Compra registrada por ${formatPrice(result.total)}. Inventario actualizado.`);
+      if (!initial) {
+        if (fields.id.value === productId) resetForm();
+        await Promise.all([loadProducts(), loadDashboard()]);
+      }
+    }
+    await loadPurchases(supplierId);
+  } catch (error) {
+    if (session === currentUser) purchaseNotice(error.message, true);
+  } finally {
+    purchases.removeAttribute('aria-busy');
+  }
+});
+
 
 const savedCredentials = sessionStorage.getItem('punto-papel-credentials');
 const savedUser = sessionStorage.getItem('punto-papel-user');

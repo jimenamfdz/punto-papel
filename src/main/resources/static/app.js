@@ -55,6 +55,7 @@ function endSession(messageText = '') {
   sessionStorage.removeItem('punto-papel-user');
   currentUser = null;
   resetForm();
+  resetCart();
   renderProducts([]);
   clearCatalogFilters();
   appContent.classList.add('hidden');
@@ -180,6 +181,7 @@ function renderCatalog() {
 
 function renderProducts(products) {
   catalog = products;
+  renderCart();
   const selected = categoryFilter.value;
   const categories = new Map();
   for (const { categoria } of products) {
@@ -229,8 +231,17 @@ function queryString() {
 }
 
 function renderSales(sales) {
-  salesList.innerHTML = sales.length ? sales.map(sale => `
-    <div class="sale-row"><div><strong>${escapeHtml(sale.nombreProducto)}</strong><small>${new Date(sale.fecha).toLocaleString('es-MX')} · ${sale.cantidad} unidades</small></div><strong>${formatPrice(sale.total)}</strong></div>`).join('') : '<p class="empty-state">No hay ventas para estos filtros.</p>';
+  const groups = new Map();
+  for (const sale of sales) {
+    const key = sale.cobroId || sale.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(sale);
+  }
+  salesList.innerHTML = sales.length ? [...groups.values()].map(lines => {
+    const total = lines.reduce((sum, line) => sum + cents(line.total), 0);
+    const details = lines.map(line => `<strong>${line.cantidad} × ${escapeHtml(line.nombreProducto)}</strong>`).join('');
+    return `<div class="sale-row"><div>${details}<small>${new Date(lines[0].fecha).toLocaleString('es-MX')}</small></div><strong>${formatPrice(total / 100)}</strong></div>`;
+  }).join('') : '<p class="empty-state">No hay ventas para estos filtros.</p>';
 }
 
 function renderSummary(summary) {
@@ -376,21 +387,140 @@ form.addEventListener('submit', async event => {
 });
 
 cancelButton.addEventListener('click', resetForm);
-saleForm.addEventListener('submit', async event => {
+const cart = new Map();
+const cartList = document.querySelector('#carrito');
+const checkout = document.querySelector('#cobro-form');
+const cash = document.querySelector('#recibido');
+const confirmSale = document.querySelector('#cobrar');
+const checkoutFields = document.querySelector('#cobro-campos');
+let charging = false;
+let totalCents = 0;
+let validCart = false;
+
+function cents(amount) {
+  return Math.round((Number(amount) + Number.EPSILON) * 100);
+}
+
+function saleNotice(text, error = false) {
+  saleMessage.textContent = text;
+  saleMessage.classList.toggle('error', error);
+}
+
+function resetCart() {
+  cart.clear();
+  saleForm.reset();
+  checkout.reset();
+  saleNotice('');
+  renderCart();
+}
+
+function renderPayment() {
+  const change = cents(cash.value) - totalCents;
+  const short = cash.value !== '' && change < 0;
+  document.querySelector('#venta-total').textContent = formatPrice(totalCents / 100);
+  document.querySelector('#cambio-label').textContent = short ? 'Faltan' : 'Cambio';
+  const output = document.querySelector('#cambio');
+  output.textContent = formatPrice(cash.value ? Math.abs(change) / 100 : 0);
+  output.classList.toggle('short', short);
+  confirmSale.disabled = charging || !validCart || !!cartList.querySelector('input:invalid') || !cash.validity.valid || change < 0;
+}
+
+function renderCart() {
+  totalCents = 0;
+  validCart = cart.size > 0;
+  cartList.replaceChildren();
+  for (const [id, quantity] of cart) {
+    const product = catalog.find(item => item.id === id);
+    const name = escapeHtml(product?.nombre || 'Producto no disponible');
+    const stock = product?.existencias ?? 0;
+    const subtotal = cents(product?.precio ?? 0) * quantity;
+    totalCents += subtotal;
+    if (quantity > stock || subtotal <= 0) validCart = false;
+    const row = document.createElement('div');
+    row.className = 'cart-row';
+    row.innerHTML = `<div class="cart-line"><strong>${name}</strong><strong>${formatPrice(subtotal / 100)}</strong></div>
+      <div class="cart-line"><input type="number" aria-label="Cantidad de ${name}" min="1" max="${stock}" step="1" required value="${quantity}">
+      <small>${formatPrice(product?.precio ?? 0)} c/u</small>
+      <button type="button" class="button edit" aria-label="Quitar ${name}">Quitar</button></div>
+      ${quantity > stock ? `<small class="short">Disponibles: ${stock}. Ajusta la cantidad.</small>` : ''}`;
+    const input = row.querySelector('input');
+    input.addEventListener('input', () => {
+      saleNotice('');
+      if (!input.validity.valid) {
+        confirmSale.disabled = true;
+        return;
+      }
+      const next = input.valueAsNumber;
+      totalCents += cents(product.precio) * (next - cart.get(id));
+      cart.set(id, next);
+      row.querySelector('.cart-line strong:last-child').textContent = formatPrice(cents(product.precio) * next / 100);
+      row.querySelector('.short')?.remove();
+      validCart = [...cart].every(([key, qty]) => {
+        const item = catalog.find(entry => entry.id === key);
+        return item && item.existencias >= qty && cents(item.precio) > 0;
+      });
+      renderPayment();
+    });
+    row.querySelector('button').addEventListener('click', () => {
+      cart.delete(id);
+      if (!cart.size) cash.value = '';
+      saleNotice('');
+      renderCart();
+    });
+    cartList.append(row);
+  }
+  if (!cart.size) cartList.textContent = 'El carrito está vacío.';
+  renderPayment();
+}
+
+cash.addEventListener('input', renderPayment);
+saleForm.addEventListener('submit', event => {
   event.preventDefault();
-  saleMessage.textContent = 'Guardando…';
-  saleMessage.classList.remove('error');
+  if (charging) return;
+  const product = catalog.find(item => item.id === saleProduct.value);
+  if (!product) return saleNotice('Selecciona un producto.', true);
+  const quantity = (cart.get(product.id) || 0) + saleQuantity.valueAsNumber;
+  if (quantity > product.existencias) {
+    return saleNotice(`Solo hay ${product.existencias} disponibles de ${product.nombre}.`, true);
+  }
+  cart.set(product.id, quantity);
+  saleQuantity.value = '1';
+  saleNotice('');
+  renderCart();
+});
+
+checkout.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (charging || confirmSale.disabled) return;
+  const payload = {
+    articulos: [...cart].map(([productoId, cantidad]) => ({ productoId, cantidad })),
+    recibido: cash.valueAsNumber,
+    totalEsperado: totalCents / 100
+  };
+  charging = true;
+  checkoutFields.disabled = true;
+  saleForm.querySelector('button').disabled = true;
+  saleNotice('Registrando venta…');
   try {
-    const response = await apiFetch(`/api/ventas/productos/${saleProduct.value}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cantidad: Number(saleQuantity.value) }) });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.mensaje || 'No se pudo registrar la venta.');
-    saleForm.reset();
-    saleMessage.textContent = 'Venta registrada correctamente.';
-    await loadProducts();
-    await loadSales();
-  } catch (error) {
-    saleMessage.textContent = error.message;
-    saleMessage.classList.add('error');
+    const response = await apiFetch('/api/ventas/carrito', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      saleNotice(body.mensaje || 'No se pudo registrar la venta.', true);
+      if (currentUser) await loadProducts();
+      return;
+    }
+    resetCart();
+    saleNotice(`Venta registrada por ${formatPrice(body.total)}. Cambio: ${formatPrice(body.cambio)}.`);
+    await Promise.all([loadProducts(), loadSales()]);
+  } catch {
+    saleNotice('No se pudo confirmar el cobro. Revisa el historial antes de intentarlo de nuevo.', true);
+  } finally {
+    charging = false;
+    checkoutFields.disabled = false;
+    saleForm.querySelector('button').disabled = false;
+    renderPayment();
   }
 });
 

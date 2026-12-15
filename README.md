@@ -41,6 +41,7 @@ mvn test
 - `PUT /api/productos/{id}` — actualiza nombre, precio y existencias conservando el ID.
 - `GET /api/productos/stock-bajo` — consulta productos en o por debajo de su stock mínimo.
 - `PATCH /api/productos/{id}/stock-minimo` — configura el stock mínimo de un producto.
+- `POST /api/ventas/carrito` — cobra varios productos en efectivo en una sola operación.
 - `POST /api/ventas/productos/{productoId}` — registra una venta y descuenta existencias.
 - `GET /api/ventas` — consulta el historial de ventas, con filtros opcionales.
 - `GET /api/ventas/resumen` — devuelve totales y desglose agrupado por producto.
@@ -105,7 +106,38 @@ Si el ID no existe, devuelve `404 Not Found`. Un ID mal formado o datos inválid
 devuelven `400 Bad Request`. Si la actualización se rechaza, el producto conserva
 todos sus valores anteriores.
 
-### Registrar una venta
+### Cobrar un carrito
+
+Un vendedor o administrador puede agregar productos, ajustar cantidades y quitar
+artículos antes de confirmar. Al ingresar el efectivo en pesos mexicanos se indica
+el faltante o el cambio. El carrito se descarta al cerrar sesión o recargar la página.
+Si se interrumpe la conexión al cobrar, revisa el historial antes de volver a enviar
+la venta para evitar duplicarla.
+
+Ejemplo de cuerpo para `POST /api/ventas/carrito` con HTTP Basic. Sustituye los
+identificadores por los de tu catálogo y los importes por los de la compra.
+
+```json
+{
+  "articulos": [
+    {"productoId": "b079df05-ef98-4ede-b229-00aca5ced64a", "cantidad": 2},
+    {"productoId": "6afd95ba-e9ac-4bd4-8b02-c7ed1a03b99e", "cantidad": 1}
+  ],
+  "recibido": 100.00,
+  "totalEsperado": 75.50
+}
+```
+
+La respuesta 201 incluye el ID del cobro, fecha, total, recibido y cambio. El servidor
+agrupa productos repetidos y calcula el total con los precios vigentes redondeados
+a centavos. Si se envía `totalEsperado` y el total cambió, falta inventario o el pago
+es insuficiente, se rechaza toda la compra sin descontar unidades.
+
+La API del historial conserva una línea por producto. Las líneas de una misma compra
+comparten `cobroId` y fecha. La pantalla y el resumen cuentan una sola operación.
+Al filtrar por producto solo se suman las líneas correspondientes.
+
+### Registrar una venta individual
 
 Envía el ID del producto y la cantidad que se vende:
 

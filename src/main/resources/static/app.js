@@ -602,6 +602,9 @@ document.querySelector('#clear-filters').addEventListener('click', () => { filte
 const dashboard = document.querySelector('#dashboard');
 const dashboardBody = document.querySelector('#dashboard-body');
 const refreshPanel = document.querySelector('#refresh-panel');
+const exportReport = document.querySelector('#export-report');
+const reportFrom = document.querySelector('#report-desde');
+const reportTo = document.querySelector('#report-hasta');
 let panelVersion = 0;
 
 function localDay(iso, options) {
@@ -686,6 +689,29 @@ async function loadDashboard() {
 }
 
 refreshPanel.addEventListener('click', () => { loadDashboard(); loadPurchases(); });
+exportReport.addEventListener('click', async () => {
+  const params = new URLSearchParams();
+  if (reportFrom.value) params.set('desde', reportFrom.value);
+  if (reportTo.value) params.set('hasta', reportTo.value);
+  exportReport.disabled = true;
+  try {
+    const response = await apiFetch(`/api/reportes/exportar?${params}`);
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.mensaje || 'No se pudo generar el Excel.');
+    }
+    const blobUrl = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = (response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/)?.[1]) || 'reporte-punto-papel.xlsx';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+  } catch (error) {
+    document.querySelector('#panel-date').textContent = error.message;
+  } finally {
+    exportReport.disabled = false;
+  }
+});
 
 const purchases = document.querySelector('#purchases');
 const supplierForm = document.querySelector('#supplier-form');

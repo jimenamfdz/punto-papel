@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.io.ByteArrayInputStream;
 import java.util.Base64;
 import java.time.Duration;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Se ejecuta únicamente contra la base de pruebas, nunca contra punto_papel.
 @EnabledIfEnvironmentVariable(named = "DB_INTEGRATION_TEST_URL",
@@ -137,6 +139,7 @@ class PersistenciaPostgresTest {
                 verificarTicket(app, mapper.readTree(venta.body()).get("id").asText());
                 probarCarrito(app, id);
                 probarCompras(app, id);
+                verificarReporte(app);
 
             } finally {
                 app.getBean(VentaRepository.class).deleteAll();
@@ -257,5 +260,36 @@ class PersistenciaPostgresTest {
             db.update("DELETE FROM compras WHERE proveedor_id=?", pid);
             db.update("DELETE FROM proveedores WHERE id=?", pid);
         }
+    }
+
+    private void verificarReporte(ServletWebServerApplicationContext app) throws Exception {
+        var sinCredenciales = peticionSinCredenciales(app, "GET", "/api/reportes/exportar");
+        assertEquals(401, sinCredenciales.statusCode());
+        var respuesta = peticionBinaria(app, "GET", "/api/reportes/exportar?desde=2026-12-01&hasta=2026-12-31", "admin:secreto123");
+        assertEquals(200, respuesta.statusCode());
+        assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                respuesta.headers().firstValue("Content-Type").orElseThrow().split(";")[0]);
+        assertTrue(respuesta.headers().firstValue("Content-Disposition").orElseThrow().contains("reporte-punto-papel"));
+        try (var libro = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new ByteArrayInputStream(respuesta.body()))) {
+            assertEquals(java.util.List.of("Resumen", "Ventas", "Compras", "Inventario"),
+                    java.util.stream.IntStream.range(0, libro.getNumberOfSheets()).mapToObj(libro::getSheetName).toList());
+            assertEquals("Ingresos por ventas", libro.getSheet("Resumen").getRow(4).getCell(0).getStringCellValue());
+            assertEquals("Ventas", libro.getSheet("Ventas").getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Compras", libro.getSheet("Compras").getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Inventario", libro.getSheet("Inventario").getRow(0).getCell(0).getStringCellValue());
+        }
+    }
+
+    private HttpResponse<byte[]> peticionBinaria(ServletWebServerApplicationContext app,
+            String metodo, String ruta, String credenciales) throws Exception {
+        var constructor = HttpRequest.newBuilder(URI.create(
+                        "http://127.0.0.1:" + app.getWebServer().getPort() + ruta))
+                .timeout(Duration.ofSeconds(15));
+        if (credenciales != null) {
+            constructor.header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
+                    credenciales.getBytes()));
+        }
+        var request = constructor.method(metodo, HttpRequest.BodyPublishers.noBody()).build();
+        return cliente.send(request, HttpResponse.BodyHandlers.ofByteArray());
     }
 }

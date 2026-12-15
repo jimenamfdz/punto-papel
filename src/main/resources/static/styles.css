@@ -124,6 +124,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 #dashboard { width: min(1180px, 86vw); margin: 32px auto 0; }
 #dashboard .panel-heading { align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+#dashboard .panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.report-period { display: flex; gap: 12px; align-items: end; margin-bottom: 14px; }
+.report-period label { margin: 0; }
+.report-period input { margin-top: 5px; }
 #dashboard + .layout { margin-top: 24px; }
 .metrics, .panel-charts { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .metrics > div { padding: 16px 18px; border-radius: 13px; background: var(--soft); overflow-wrap: anywhere; }
@@ -159,6 +163,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metrics > div { padding: 12px; }
   .panel-charts { grid-template-columns: minmax(0, 1fr); }
+  .report-period { flex-wrap: wrap; }
   .panel-charts section + section { border: 0; border-top: 1px solid var(--line); padding: 18px 0 0; }
 }
 

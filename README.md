@@ -41,6 +41,7 @@ mvn test
 - `PATCH /api/compras/costo-inicial` — asignar el costo por unidad de existencias sin costo.
 - `GET /api/compras` y `POST /api/compras` — consultar las últimas 50 entradas o registrar una compra.
 - `GET /api/panel` — resumen administrativo de los últimos siete días y alertas actuales.
+- `GET /api/reportes/exportar` — descarga un libro Excel con resumen, ventas, compras e inventario.
 - `GET /api/productos` — admite el filtro opcional `?categoria=Escritura`
 - `POST /api/productos`
 - `GET /api/productos/{id}` — consulta un producto por su identificador UUID.
@@ -67,6 +68,21 @@ operación. Los días se calculan de medianoche a medianoche en Ciudad de Méxic
 La gráfica muestra los ingresos de hoy y los seis días anteriores, incluidos los
 días sin ventas. El ranking ordena hasta cinco productos por unidades vendidas en
 ese periodo. Los filtros del historial no cambian estos indicadores.
+
+### Exportar reportes a Excel
+
+En el panel administrativo selecciona las fechas opcionales y pulsa **Descargar
+Excel**. El periodo incluye ambos días. Si dejas las fechas vacías, se exportan
+los últimos siete días en hora de Ciudad de México. El archivo contiene estas hojas
+
+- `Resumen` con ingresos, costo de ventas, utilidad bruta, compras y unidades sin costo.
+- `Ventas` con cada línea vendida, su cobro, ingresos, costo histórico y utilidad.
+- `Compras` con proveedor, producto, cantidad, costo unitario y total.
+- `Inventario` con existencias, mínimos, costo promedio, valor a costo y valor a precio de venta.
+
+Solo los administradores pueden descargar reportes. Si una venta todavía no tiene
+costo registrado, la utilidad del resumen queda como `Pendiente` y esa línea lo
+indica en la hoja `Ventas`.
 
 **Por reponer** muestra primero los productos con menos existencias, hasta cuatro.
 **Ver en inventario** abre el catálogo filtrado con todas las alertas, incluidos

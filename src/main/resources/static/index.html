@@ -38,7 +38,14 @@
         <p class="eyebrow" id="panel-date"></p>
         <h2 id="panel-title">Resumen de la tienda</h2>
       </div>
-      <button class="button edit" type="button" id="refresh-panel">Actualizar</button>
+      <div class="panel-actions">
+        <button class="button edit" type="button" id="refresh-panel">Actualizar</button>
+        <button class="button secondary" type="button" id="export-report">Descargar Excel</button>
+      </div>
+    </div>
+    <div class="report-period">
+      <label>Desde <input id="report-desde" type="date"></label>
+      <label>Hasta <input id="report-hasta" type="date"></label>
     </div>
     <div id="dashboard-body" aria-live="polite"></div>
   </section>

@@ -1,5 +1,6 @@
 package com.puntoypapel.inventario;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +25,7 @@ public class ServicioVentasPersistente {
         if (cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
         }
-        return inventario.buscarPorId(productoId).map(producto -> {
+        return inventario.bloquearPorId(productoId).map(producto -> {
             producto.vender(cantidad);
             return ventas.save(new Venta(producto.getId(), producto.getNombre(), producto.getPrecio(), cantidad));
         });
@@ -58,17 +59,19 @@ public class ServicioVentasPersistente {
         List<Venta> filtradas = buscarVentas(productoId, desde, hasta);
         Map<UUID, ResumenAcumulado> acumulados = new LinkedHashMap<>();
         long unidades = 0;
-        double importe = 0;
+        BigDecimal importe = BigDecimal.ZERO;
         for (Venta venta : filtradas) {
             unidades += venta.getCantidad();
-            importe += venta.getTotal();
+            importe = importe.add(BigDecimal.valueOf(venta.getTotal()));
             acumulados.computeIfAbsent(venta.getProductoId(), id ->
                     new ResumenAcumulado(venta.getProductoId(), venta.getNombreProducto()))
                     .agregar(venta);
         }
         List<ResumenVentas.ProductoResumen> porProducto = acumulados.values().stream()
                 .map(ResumenAcumulado::resultado).toList();
-        return new ResumenVentas(filtradas.size(), unidades, importe, porProducto);
+        long operaciones = filtradas.stream()
+                .map(v -> v.getCobroId() == null ? v.getId() : v.getCobroId()).distinct().count();
+        return new ResumenVentas(operaciones, unidades, importe.doubleValue(), porProducto);
     }
 
     private static final class ResumenAcumulado {
@@ -76,7 +79,7 @@ public class ServicioVentasPersistente {
         private final String nombreProducto;
         private long unidades;
         private long ventas;
-        private double importe;
+        private BigDecimal importe = BigDecimal.ZERO;
 
         private ResumenAcumulado(UUID productoId, String nombreProducto) {
             this.productoId = productoId;
@@ -86,12 +89,12 @@ public class ServicioVentasPersistente {
         private void agregar(Venta venta) {
             unidades += venta.getCantidad();
             ventas++;
-            importe += venta.getTotal();
+            importe = importe.add(BigDecimal.valueOf(venta.getTotal()));
         }
 
         private ResumenVentas.ProductoResumen resultado() {
             return new ResumenVentas.ProductoResumen(
-                    productoId, nombreProducto, unidades, importe, ventas);
+                    productoId, nombreProducto, unidades, importe.doubleValue(), ventas);
         }
     }
 }

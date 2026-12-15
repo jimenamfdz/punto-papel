@@ -35,6 +35,11 @@ mvn test
 ## Endpoints actuales
 
 - `GET /api/saludo`
+- `GET /api/compras/proveedores` y `POST /api/compras/proveedores` — consultar o crear proveedores.
+- `PUT /api/compras/proveedores/{id}` — actualizar nombre y contacto.
+- `GET /api/compras/productos` — consultar existencias y costos promedio.
+- `PATCH /api/compras/costo-inicial` — asignar el costo por unidad de existencias sin costo.
+- `GET /api/compras` y `POST /api/compras` — consultar las últimas 50 entradas o registrar una compra.
 - `GET /api/panel` — resumen administrativo de los últimos siete días y alertas actuales.
 - `GET /api/productos` — admite el filtro opcional `?categoria=Escritura`
 - `POST /api/productos`
@@ -67,6 +72,28 @@ ese periodo. Los filtros del historial no cambian estos indicadores.
 **Ver en inventario** abre el catálogo filtrado con todas las alertas, incluidos
 los agotados. El panel se actualiza al registrar o modificar productos y al
 cobrar en la misma sesión. Pulsa **Actualizar** para ver ventas de otras cajas.
+
+### Proveedores, compras y utilidad bruta
+
+Solo los administradores pueden abrir **Proveedores y compras** y consultar costos.
+
+1. Agrega el nombre del proveedor y, si lo tienes, su teléfono o correo.
+2. Selecciona el producto. Si ya hay existencias sin costo, captura su costo promedio
+   por unidad antes de vender o reponer. Para un artículo nuevo puedes empezar con
+   cero existencias y registrar su primera compra.
+3. Elige el proveedor, escribe las unidades recibidas y el costo por unidad en MXN.
+   Revisa el importe y pulsa **Registrar compra** una vez por producto.
+
+La entrada y las existencias se guardan juntas. El historial conserva el nombre
+del proveedor y del producto al comprar. Con 8 piezas a $3 y una entrada de
+8 piezas a $5, el costo promedio ponderado resulta de dividir $64 entre 16 piezas.
+Al agotarse el producto, la siguiente compra establece el nuevo costo. Un aumento
+manual desde el catálogo deja el costo del inventario pendiente de captura.
+
+El panel muestra la utilidad bruta de hoy y de los últimos siete días. Se resta
+de los ingresos el costo de las unidades vendidas, sin descontar gastos operativos.
+Cada venta conserva su costo de ese momento. Si hay ventas sin costo, el periodo
+aparece como **Pendiente**. Asignar un costo inicial solo afecta las ventas futuras.
 
 ### Buscar productos en el catálogo
 

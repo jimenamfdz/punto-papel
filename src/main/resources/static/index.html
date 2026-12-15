@@ -43,6 +43,45 @@
     <div id="dashboard-body" aria-live="polite"></div>
   </section>
 
+  <details id="purchases" class="panel admin-only hidden">
+    <summary>Proveedores y compras</summary>
+    <div class="purchase-grid">
+      <section>
+        <h3>Directorio de proveedores</h3>
+        <form id="supplier-form">
+          <label>Nombre <input name="nombre" required maxlength="120" placeholder="Ej. Distribuidora Escolar"></label>
+          <label>Contacto (opcional) <input name="contacto" maxlength="160" placeholder="Teléfono o correo"></label>
+          <button class="button secondary" type="submit">Agregar proveedor</button>
+          <button class="button edit hidden" type="button" id="cancel-supplier">Cancelar</button>
+        </form>
+        <div id="supplier-list"></div>
+      </section>
+      <section>
+        <h3>Entrada de mercancía</h3>
+        <label>Producto <select id="purchase-product"></select></label>
+        <p id="current-cost"></p>
+        <form id="opening-form" class="hidden">
+          <label>Costo por unidad del inventario actual (MXN)
+            <input name="costo" type="number" min="0.01" step="0.01" required placeholder="0.00">
+          </label>
+          <button class="button secondary" type="submit">Guardar costo inicial</button>
+        </form>
+        <form id="purchase-form">
+          <label>Proveedor <select id="purchase-supplier" required></select></label>
+          <div class="form-row">
+            <label>Unidades <input name="cantidad" type="number" required min="1" step="1" placeholder="1"></label>
+            <label>Costo unitario (MXN) <input name="costo" type="number" required min="0.01" step="0.01" placeholder="0.00"></label>
+          </div>
+          <div class="cart-total">Total de compra <output id="purchase-total">$0.00</output></div>
+          <button class="button primary" type="submit">Registrar compra</button>
+        </form>
+      </section>
+    </div>
+    <p id="purchase-message" role="status" class="message"></p>
+    <h3>Últimas compras</h3>
+    <div id="purchase-list"></div>
+  </details>
+
   <main id="app-content" class="layout hidden">
     <section class="panel form-panel admin-only">
       <div class="panel-heading">

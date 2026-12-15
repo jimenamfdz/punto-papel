@@ -22,6 +22,11 @@ class AlmacenProductosMemoria implements AlmacenProductos {
     }
 
     @Override
+    public Optional<Producto> bloquearPorId(UUID id) {
+        return findById(id);
+    }
+
+    @Override
     public Optional<Producto> findById(UUID id) {
         return Optional.ofNullable(productos.get(id));
     }

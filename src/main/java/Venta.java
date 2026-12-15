@@ -14,6 +14,7 @@ public class Venta {
     @Id
     private UUID id = UUID.randomUUID();
     private UUID productoId;
+    private UUID cobroId;
     @Column(nullable = false)
     private final String nombreProducto;
     @Column(nullable = false)
@@ -37,7 +38,7 @@ public class Venta {
         this.nombreProducto = nombreProducto;
         this.precioUnitario = precioUnitario;
         this.cantidad = cantidad;
-        this.total = precioUnitario * cantidad;
+        this.total = java.math.BigDecimal.valueOf(precioUnitario).multiply(java.math.BigDecimal.valueOf(cantidad)).doubleValue();
         this.fecha = Instant.now();
     }
 
@@ -50,9 +51,19 @@ public class Venta {
         this.nombreProducto = nombreProducto;
         this.precioUnitario = precioUnitario;
         this.cantidad = cantidad;
-        this.total = precioUnitario * cantidad;
+        this.total = java.math.BigDecimal.valueOf(precioUnitario).multiply(java.math.BigDecimal.valueOf(cantidad)).doubleValue();
         this.fecha = Instant.now();
     }
+
+    public Venta(Cobro cobro, Producto producto, int cantidad) {
+        this(producto.getId(), producto.getNombre(),
+                java.math.BigDecimal.valueOf(producto.getPrecio())
+                        .setScale(2, java.math.RoundingMode.HALF_UP).doubleValue(), cantidad);
+        this.cobroId = cobro.getId();
+        this.fecha = cobro.getFecha();
+    }
+
+    public UUID getCobroId() { return cobroId; }
 
     private static void validarDatos(String nombreProducto, double precioUnitario, int cantidad) {
         if (nombreProducto == null || nombreProducto.isBlank()) {

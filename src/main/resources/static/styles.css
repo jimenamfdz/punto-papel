@@ -93,3 +93,26 @@ select { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-
 #user-form input, #user-form select { margin-top: 6px; font-weight: 400; }
 #user-form button { min-height: 44px; }
 @media (max-width: 800px) { #user-form { grid-template-columns: 1fr; } }
+
+.sales-panel { min-width: 0; align-self: start; }
+#venta-form button, #cobrar { margin-top: 14px; width: 100%; }
+#cobro-campos { padding: 0; border: 0; min-width: 0; margin: 0; }
+#carrito { margin: 18px 0; font-size: .9rem; color: var(--muted); }
+.cart-row { padding: 14px 0; border-top: 1px solid var(--line); }
+.cart-line, .cart-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); overflow-wrap: anywhere; }
+.cart-line + .cart-line { margin-top: 10px; }
+.cart-line input { width: 72px; padding: 8px; }
+.cart-total { margin-top: 16px; font-weight: 700; }
+#venta-total { font-size: 1.5rem; }
+#cambio { color: var(--success); }
+#cambio.short, .short { color: var(--accent-dark); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+@media (min-width: 801px) {
+  .catalog-panel { grid-area: 1 / 2 / 3 / 3; align-self: start; }
+  .layout { align-items: start; grid-template-rows: auto 1fr; }
+}
+@media (max-width: 800px) {
+  .sales-panel { order: -1; }
+  .topbar, .account-actions { flex-wrap: wrap; gap: 14px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}

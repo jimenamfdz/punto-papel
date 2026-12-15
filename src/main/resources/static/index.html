@@ -74,17 +74,27 @@
       <div class="panel-heading">
         <div>
           <p class="eyebrow">Operación</p>
-          <h2>Registrar venta</h2>
+          <h2>Carrito de venta</h2>
         </div>
       </div>
       <form id="venta-form">
         <label for="venta-producto">Producto</label>
         <select id="venta-producto" required></select>
         <label for="venta-cantidad">Cantidad</label>
-        <input id="venta-cantidad" type="number" min="1" step="1" required placeholder="1">
-        <div class="form-actions"><button class="button primary" type="submit">Registrar venta</button></div>
-        <p id="venta-message" class="message" role="status"></p>
+        <input id="venta-cantidad" type="number" min="1" step="1" required value="1">
+        <button class="button secondary" type="submit">Agregar al carrito</button>
       </form>
+      <form id="cobro-form">
+        <fieldset id="cobro-campos">
+          <div id="carrito"></div>
+          <div class="cart-total"><span>Total</span><strong id="venta-total">$0.00</strong></div>
+          <label for="recibido">Efectivo recibido (MXN)</label>
+          <input id="recibido" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0.00">
+          <div class="cart-total" aria-live="polite"><span id="cambio-label">Cambio</span><strong id="cambio">$0.00</strong></div>
+          <button id="cobrar" class="button primary" type="submit" disabled>Confirmar venta</button>
+        </fieldset>
+      </form>
+      <p id="venta-message" class="message" role="status"></p>
     </section>
 
     <section class="panel catalog-panel">

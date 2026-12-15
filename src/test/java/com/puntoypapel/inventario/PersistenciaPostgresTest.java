@@ -134,11 +134,59 @@ class PersistenciaPostgresTest {
                 var ventas = peticion(app, "GET", "/api/ventas", null);
                 assertEquals(200, ventas.statusCode());
                 assertEquals(1, mapper.readTree(ventas.body()).size());
+                probarCarrito(app, id);
+
             } finally {
                 app.getBean(VentaRepository.class).deleteAll();
+                app.getBean(CobroRepository.class).deleteAll();
                 app.getBean(ProductoRepository.class).deleteById(UUID.fromString(id));
                 app.getBean(UsuarioRepository.class).deleteAll();
             }
+        }
+    }
+
+    private void probarCarrito(ServletWebServerApplicationContext app, String id) throws Exception {
+        var alta = peticion(app, "POST", "/api/productos",
+                mapper.writeValueAsString(new ProductoRequest("Goma", 0.10, 4)));
+        String goma = mapper.readTree(alta.body()).get("id").asText();
+        String ruta = "/api/ventas/carrito";
+        String compra = """
+                {"articulos":[{"productoId":"%s","cantidad":1},{"productoId":"%s","cantidad":2},
+                  {"productoId":"%s","cantidad":1}],"recibido":50,"totalEsperado":45.80}
+                """.formatted(id, goma, goma);
+        try {
+            assertEquals(401, peticionComo(app, "POST", ruta, compra, null).statusCode());
+            for (String invalida : new String[]{compra.replace("50,", "45,"),
+                    compra.replace("45.80", "46.00"), compra.replace(":2}", ":4}")}) {
+                assertEquals(400, peticion(app, "POST", ruta, invalida).statusCode());
+            }
+            AlmacenProductos productos = app.getBean(ProductoRepository.class);
+            assertEquals(1, productos.findById(UUID.fromString(id)).orElseThrow().getExistencias());
+            assertEquals(4, productos.findById(UUID.fromString(goma)).orElseThrow().getExistencias());
+            assertEquals(0, app.getBean(CobroRepository.class).count());
+            var cobro = peticionComo(app, "POST", ruta, compra, "caja:prueba123");
+            assertEquals(201, cobro.statusCode(), cobro.body());
+            var ticket = mapper.readTree(cobro.body());
+            assertEquals(45.80, ticket.get("total").asDouble());
+            assertEquals(4.20, ticket.get("cambio").asDouble());
+            assertEquals(0, productos.findById(UUID.fromString(id)).orElseThrow().getExistencias());
+            var resumen = mapper.readTree(peticion(app, "GET", "/api/ventas/resumen", null).body());
+            assertEquals(2, resumen.get("totalVentas").asInt());
+            assertEquals(136.80, resumen.get("importeTotal").asDouble());
+            assertEquals(6, resumen.get("unidadesVendidas").asInt());
+            String ultima = """
+                    {"articulos":[{"productoId":"%s","cantidad":1}],"recibido":0.10}
+                    """.formatted(goma);
+            try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var a = executor.submit(() -> peticion(app, "POST", ruta, ultima).statusCode());
+                var b = executor.submit(() -> peticion(app, "POST", ruta, ultima).statusCode());
+                assertEquals(java.util.List.of(201, 400), java.util.stream.Stream.of(a.get(), b.get()).sorted().toList());
+            }
+            assertEquals(0, productos.findById(UUID.fromString(goma)).orElseThrow().getExistencias());
+            assertEquals(2, app.getBean(CobroRepository.class).count());
+        } finally {
+            app.getBean(VentaRepository.class).deleteAll();
+            app.getBean(ProductoRepository.class).deleteById(UUID.fromString(goma));
         }
     }
 }

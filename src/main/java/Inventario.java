@@ -41,6 +41,11 @@ public class Inventario {
                 .toList();
     }
 
+    @Transactional
+    public Optional<Producto> bloquearPorId(UUID id) {
+        return productos.bloquearPorId(id);
+    }
+
     public Optional<Producto> buscarPorId(UUID id) {
         return productos.findById(id);
     }
@@ -53,7 +58,7 @@ public class Inventario {
     @Transactional
     public Optional<Producto> actualizarProducto(
             UUID id, String nombre, double precio, int existencias, String categoria) {
-        return productos.findById(id).map(producto -> {
+        return productos.bloquearPorId(id).map(producto -> {
             if (categoria == null) {
                 producto.actualizar(nombre, precio, existencias);
             } else {
@@ -65,7 +70,7 @@ public class Inventario {
 
     @Transactional
     public Optional<Producto> actualizarStockMinimo(UUID id, int stockMinimo) {
-        return productos.findById(id).map(producto -> {
+        return productos.bloquearPorId(id).map(producto -> {
             producto.configurarStockMinimo(stockMinimo);
             return productos.save(producto);
         });

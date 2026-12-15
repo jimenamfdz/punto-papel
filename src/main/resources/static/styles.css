@@ -116,3 +116,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .topbar, .account-actions { flex-wrap: wrap; gap: 14px; }
   .layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.ticket-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ticket-actions small:not(:empty) { flex-basis: 100%; color: var(--muted); }
+.ticket-actions small:empty { display: none; }
+.sale-row > div { min-width: 0; overflow-wrap: anywhere; }

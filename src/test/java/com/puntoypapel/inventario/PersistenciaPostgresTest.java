@@ -134,6 +134,7 @@ class PersistenciaPostgresTest {
                 var ventas = peticion(app, "GET", "/api/ventas", null);
                 assertEquals(200, ventas.statusCode());
                 assertEquals(1, mapper.readTree(ventas.body()).size());
+                verificarTicket(app, mapper.readTree(venta.body()).get("id").asText());
                 probarCarrito(app, id);
 
             } finally {
@@ -142,6 +143,18 @@ class PersistenciaPostgresTest {
                 app.getBean(ProductoRepository.class).deleteById(UUID.fromString(id));
                 app.getBean(UsuarioRepository.class).deleteAll();
             }
+        }
+    }
+
+    private void verificarTicket(ServletWebServerApplicationContext app, String id) throws Exception {
+        String ruta = "/api/ventas/" + id + "/ticket";
+        assertEquals(401, peticionSinCredenciales(app, "GET", ruta).statusCode());
+        assertEquals(404, peticion(app, "GET", "/api/ventas/" + UUID.randomUUID() + "/ticket", null).statusCode());
+        for (String usuario : new String[]{"admin:secreto123", "caja:prueba123"}) {
+            var respuesta = peticionComo(app, "GET", ruta, null, usuario);
+            assertEquals(200, respuesta.statusCode());
+            assertEquals("application/pdf", respuesta.headers().firstValue("Content-Type").orElseThrow());
+            assertEquals("%PDF-", respuesta.body().substring(0, 5));
         }
     }
 
@@ -167,6 +180,7 @@ class PersistenciaPostgresTest {
             var cobro = peticionComo(app, "POST", ruta, compra, "caja:prueba123");
             assertEquals(201, cobro.statusCode(), cobro.body());
             var ticket = mapper.readTree(cobro.body());
+            verificarTicket(app, ticket.get("id").asText());
             assertEquals(45.80, ticket.get("total").asDouble());
             assertEquals(4.20, ticket.get("cambio").asDouble());
             assertEquals(0, productos.findById(UUID.fromString(id)).orElseThrow().getExistencias());

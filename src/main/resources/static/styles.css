@@ -121,3 +121,43 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .ticket-actions small:not(:empty) { flex-basis: 100%; color: var(--muted); }
 .ticket-actions small:empty { display: none; }
 .sale-row > div { min-width: 0; overflow-wrap: anywhere; }
+
+#dashboard { width: min(1180px, 86vw); margin: 32px auto 0; }
+#dashboard .panel-heading { align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+#dashboard + .layout { margin-top: 24px; }
+.metrics, .panel-charts { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.metrics > div { padding: 16px 18px; border-radius: 13px; background: var(--soft); overflow-wrap: anywhere; }
+.metrics > div:first-child { background: #235841; color: white; }
+.metrics span { font-size: .84rem; font-weight: 600; }
+.metrics strong { display: block; font-size: clamp(1.25rem, 2vw, 1.8rem); margin-top: 6px; }
+.panel-charts { margin-top: 28px; grid-template-columns: 1.25fr 1fr 1fr; gap: 24px; }
+.panel-charts section { min-width: 0; }
+.panel-charts section + section { padding-left: 22px; border-left: 1px solid var(--line); }
+.panel-charts h3 { margin: 0 0 5px; font: 700 1.25rem Georgia, serif; }
+.panel-charts p { color: var(--muted); font-size: .83rem; margin-bottom: 16px; }
+.panel-charts ul, .panel-charts ol { margin: 0; list-style: none; padding: 0; }
+.panel-charts li { display: grid; align-items: center; gap: 10px; font-size: .84rem; overflow-wrap: anywhere; }
+.daily-bars li { grid-template-columns: 65px minmax(20px, 1fr) minmax(64px, auto); margin-top: 10px; }
+.daily-bars strong { text-align: right; font-variant-numeric: tabular-nums; }
+.track { display: block; height: 8px; border-radius: 5px; background: #eee7de; overflow: hidden; }
+.track span { display: block; height: 100%; border-radius: inherit; background: var(--success); }
+.daily-bars li:last-child { font-weight: 800; color: #235841; }
+.ranking li { grid-template-columns: 22px 1fr auto; margin-bottom: 13px; }
+.rank { color: var(--accent-dark); font-weight: 700; }
+.ranking .track { margin-top: 5px; height: 5px; }
+.ranking .track span { background: var(--accent); }
+.stock-alerts li { grid-template-columns: 1fr auto; gap: 1px 8px; margin-bottom: 10px; }
+.stock-alerts strong { color: var(--accent-dark); }
+.stock-alerts small { color: var(--muted); }
+.panel-charts .panel-empty { margin: 32px auto; text-align: center; }
+@media (max-width: 1080px) {
+  .panel-charts { grid-template-columns: 1fr 1fr; }
+  .panel-charts section:last-child { grid-column: 1 / -1; border: 0; padding: 0; }
+}
+@media (max-width: 800px) {
+  #dashboard { width: min(92vw, 620px); padding: 20px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics > div { padding: 12px; }
+  .panel-charts { grid-template-columns: minmax(0, 1fr); }
+  .panel-charts section + section { border: 0; border-top: 1px solid var(--line); padding: 18px 0 0; }
+}

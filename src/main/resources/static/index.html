@@ -32,6 +32,17 @@
     </form>
   </section>
 
+  <section id="dashboard" class="panel admin-only hidden" aria-labelledby="panel-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow" id="panel-date"></p>
+        <h2 id="panel-title">Resumen de la tienda</h2>
+      </div>
+      <button class="button edit" type="button" id="refresh-panel">Actualizar</button>
+    </div>
+    <div id="dashboard-body" aria-live="polite"></div>
+  </section>
+
   <main id="app-content" class="layout hidden">
     <section class="panel form-panel admin-only">
       <div class="panel-heading">

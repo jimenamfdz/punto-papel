@@ -35,6 +35,7 @@ mvn test
 ## Endpoints actuales
 
 - `GET /api/saludo`
+- `GET /api/panel` — resumen administrativo de los últimos siete días y alertas actuales.
 - `GET /api/productos` — admite el filtro opcional `?categoria=Escritura`
 - `POST /api/productos`
 - `GET /api/productos/{id}` — consulta un producto por su identificador UUID.
@@ -51,6 +52,21 @@ mvn test
 
 `main` contiene la versión estable. Cada función nueva se desarrolla en una rama
 `feature/...`, se prueba y después se integra mediante un Pull Request.
+
+### Resumen de la tienda
+
+Al iniciar sesión como administrador, el panel muestra los ingresos brutos en
+pesos, las operaciones y las unidades de hoy. Cada carrito cuenta como una
+operación. Los días se calculan de medianoche a medianoche en Ciudad de México.
+
+La gráfica muestra los ingresos de hoy y los seis días anteriores, incluidos los
+días sin ventas. El ranking ordena hasta cinco productos por unidades vendidas en
+ese periodo. Los filtros del historial no cambian estos indicadores.
+
+**Por reponer** muestra primero los productos con menos existencias, hasta cuatro.
+**Ver en inventario** abre el catálogo filtrado con todas las alertas, incluidos
+los agotados. El panel se actualiza al registrar o modificar productos y al
+cobrar en la misma sesión. Pulsa **Actualizar** para ver ventas de otras cajas.
 
 ### Buscar productos en el catálogo
 

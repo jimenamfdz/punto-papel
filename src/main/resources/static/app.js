@@ -54,6 +54,10 @@ function endSession(messageText = '') {
   sessionStorage.removeItem('punto-papel-credentials');
   sessionStorage.removeItem('punto-papel-user');
   currentUser = null;
+  panelVersion++;
+  dashboard.classList.add('hidden');
+  dashboardBody.replaceChildren();
+  document.querySelector('#panel-date').textContent = '';
   resetForm();
   resetCart();
   renderProducts([]);
@@ -88,7 +92,10 @@ function startSession(credentials, user) {
   document.querySelectorAll('.admin-only').forEach(element => {
     element.classList.toggle('hidden', user.rol !== 'ADMIN');
   });
-  if (user.rol === 'ADMIN') loadUsers();
+  if (user.rol === 'ADMIN') {
+    loadUsers();
+    loadDashboard();
+  }
 }
 
 loginForm.addEventListener('submit', async event => {
@@ -437,7 +444,7 @@ form.addEventListener('submit', async event => {
     if (!response.ok) throw new Error(body.mensaje || 'No se pudo guardar el producto.');
     resetForm();
     showMessage(id ? 'Producto actualizado.' : 'Producto registrado.');
-    await loadProducts();
+    await Promise.all([loadProducts(), loadDashboard()]);
   } catch (error) {
     showMessage(error.message, true);
   } finally {
@@ -574,7 +581,7 @@ checkout.addEventListener('submit', async event => {
     resetCart();
     saleNotice(`Venta registrada por ${formatPrice(body.total)}. Cambio: ${formatPrice(body.cambio)}.`);
     lastTicket.append(ticketActions(body.id));
-    await Promise.all([loadProducts(), loadSales()]);
+    await Promise.all([loadProducts(), loadSales(), loadDashboard()]);
   } catch {
     saleNotice('No se pudo confirmar el cobro. Revisa el historial antes de intentarlo de nuevo.', true);
   } finally {
@@ -587,6 +594,87 @@ checkout.addEventListener('submit', async event => {
 
 filterForm.addEventListener('submit', event => { event.preventDefault(); loadSales(); });
 document.querySelector('#clear-filters').addEventListener('click', () => { filterForm.reset(); loadSales(); });
+
+const dashboard = document.querySelector('#dashboard');
+const dashboardBody = document.querySelector('#dashboard-body');
+const refreshPanel = document.querySelector('#refresh-panel');
+let panelVersion = 0;
+
+function localDay(iso, options) {
+  return new Date(iso + 'T12:00:00Z').toLocaleDateString('es-MX', { ...options, timeZone: 'America/Mexico_City' });
+}
+
+function renderDashboard({ dias, destacados, alertas }) {
+  const today = dias.at(-1);
+  const max = Math.max(0, ...dias.map(day => day.ingresos));
+  const week = dias.reduce((sum, day) => sum + cents(day.ingresos), 0) / 100;
+  const metrics = [
+    ['Ingresos de hoy', formatPrice(today.ingresos)],
+    ['Ventas de hoy', today.operaciones],
+    ['Unidades de hoy', today.unidades],
+    ['Productos con stock bajo', alertas.length]
+  ];
+  const bars = dias.map(day => {
+    const label = day === today ? 'Hoy' : localDay(day.fecha, { weekday: 'short', day: 'numeric' });
+    const width = max ? day.ingresos / max * 100 : 0;
+    return `<li><span>${label}</span>
+      <span class="track" aria-hidden="true"><span style="width:${width}%"></span></span>
+      <strong>${formatPrice(day.ingresos)}</strong></li>`;
+  }).join('');
+  const ranking = destacados.map((item, index) => `<li>
+    <span class="rank">${index + 1}</span><div>${escapeHtml(item.nombre)}
+    <div class="track" aria-hidden="true"><span style="width:${100 * item.unidades / destacados[0].unidades}%"></span></div></div>
+    <strong>${item.unidades} u.</strong></li>`).join('');
+  const alerts = alertas.slice(0, 4).map(item => `<li>
+    <span>${escapeHtml(item.nombre)}</span>
+    <strong>${item.existencias ? item.existencias + ' en stock' : 'Agotado'}</strong>
+    <small>Mínimo ${item.minimo}</small></li>`).join('');
+  dashboardBody.innerHTML = `
+    <div class="metrics">${metrics.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
+    <div class="panel-charts">
+      <section><h3>Ingresos diarios</h3><p>Últimos 7 días · ${formatPrice(week)} MXN</p>
+        <ul class="daily-bars">${bars}</ul></section>
+      <section><h3>Más vendidos</h3><p>Unidades en los últimos 7 días</p>
+        ${ranking ? `<ol class="ranking">${ranking}</ol>` : '<p class="panel-empty">Aún no hay ventas en estos días.</p>'}</section>
+      <section><h3>Por reponer</h3><p>Existencias al mínimo o por debajo</p>
+        ${alerts ? `<ul class="stock-alerts">${alerts}</ul>
+        <button type="button" id="open-low-stock" class="button secondary">Ver en inventario (${alertas.length})</button>`
+        : '<p class="panel-empty">No hay alertas de inventario.</p>'}</section>
+    </div>`;
+  document.querySelector('#panel-date').textContent =
+    localDay(today.fecha, { day: 'numeric', month: 'long', year: 'numeric' }) + ' · CDMX';
+  document.querySelector('#open-low-stock')?.addEventListener('click', async () => {
+    await loadProducts();
+    searchProduct.value = '';
+    categoryFilter.value = '';
+    lowStockFilter.checked = true;
+    renderCatalog();
+    lowStockFilter.focus({ preventScroll: true });
+    document.querySelector('.catalog-panel').scrollIntoView({ block: 'start' });
+  });
+}
+
+async function loadDashboard() {
+  if (currentUser?.rol !== 'ADMIN') return;
+  const version = ++panelVersion;
+  refreshPanel.disabled = true;
+  dashboardBody.setAttribute('aria-busy', 'true');
+  try {
+    const response = await apiFetch('/api/panel');
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (version === panelVersion) renderDashboard(data);
+  } catch {
+    if (version === panelVersion) dashboardBody.textContent = 'No se pudo cargar el panel. Pulsa Actualizar para reintentar.';
+  } finally {
+    if (version === panelVersion) {
+      refreshPanel.disabled = false;
+      dashboardBody.removeAttribute('aria-busy');
+    }
+  }
+}
+
+refreshPanel.addEventListener('click', loadDashboard);
 
 const savedCredentials = sessionStorage.getItem('punto-papel-credentials');
 const savedUser = sessionStorage.getItem('punto-papel-user');

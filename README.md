@@ -57,6 +57,16 @@ Los respaldos se guardan en `.local/backups`, una carpeta excluida de Git.
 En producción usa secretos gestionados y ejecuta respaldos periódicos fuera del
 servidor de la aplicación.
 
+### Publicar en Render
+
+El archivo `render.yaml` define un servicio Docker y una base PostgreSQL
+administrada. En Render selecciona **New > Blueprint**, conecta el repositorio
+`jimenamfdz/punto-papel` y confirma la rama `main`. Completa en el Dashboard los
+valores secretos `ADMIN_INICIAL_USUARIO` y `ADMIN_INICIAL_PASSWORD`; no los
+escribas en GitHub. Render termina TLS delante del servicio y proporciona una
+URL HTTPS automática. El contenedor acepta la variable `PORT` de Render y
+convierte su URL `postgres://` al formato JDBC que usa Spring.
+
 ## Endpoints actuales
 
 - `GET /api/saludo`

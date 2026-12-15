@@ -1,0 +1,29 @@
+databases:
+  - name: punto-papel-db
+    databaseName: punto_papel
+    user: punto_papel
+    plan: free
+
+services:
+  - type: web
+    name: punto-papel
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/saludo
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: punto-papel-db
+          property: connectionString
+      - key: DB_USERNAME
+        fromDatabase:
+          name: punto-papel-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: punto-papel-db
+          property: password
+      - key: ADMIN_INICIAL_USUARIO
+        sync: false
+      - key: ADMIN_INICIAL_PASSWORD
+        sync: false

@@ -53,7 +53,15 @@ function endSession(messageText = '') {
   sessionStorage.removeItem('punto-papel-credentials');
   sessionStorage.removeItem('punto-papel-user');
   currentUser = null;
+  resetForm();
+  renderProducts([]);
+  clearCatalogFilters();
   appContent.classList.add('hidden');
+  document.querySelector('.reports').classList.add('hidden');
+  document.querySelector('#user-admin').classList.add('hidden');
+  filterForm.reset();
+  salesList.replaceChildren();
+  userList.replaceChildren();
   loginPanel.classList.remove('hidden');
   currentUserBadge.classList.add('hidden');
   logoutButton.classList.add('hidden');
@@ -69,6 +77,7 @@ function startSession(credentials, user) {
   currentUser = user;
   loginPanel.classList.add('hidden');
   appContent.classList.remove('hidden');
+  document.querySelector('.reports').classList.remove('hidden');
   currentUserBadge.textContent = `${user.nombreUsuario} · ${user.rol}`;
   currentUserBadge.classList.remove('hidden');
   logoutButton.classList.remove('hidden');
@@ -106,6 +115,7 @@ logoutButton.addEventListener('click', () => endSession());
 const fields = {
   id: document.querySelector('#producto-id'),
   nombre: document.querySelector('#nombre'),
+  categoria: document.querySelector('#categoria'),
   precio: document.querySelector('#precio'),
   existencias: document.querySelector('#existencias')
 };
@@ -119,25 +129,77 @@ function formatPrice(value) {
   return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
 }
 
-function renderProducts(products) {
+const searchProduct = document.querySelector('#buscar-producto');
+const categoryFilter = document.querySelector('#categoria-filtro');
+const lowStockFilter = document.querySelector('#stock-bajo');
+let catalog = [];
+
+function isLowStock(product) {
+  return product.existencias <= (product.stockMinimo ?? 0);
+}
+
+function clearCatalogFilters() {
+  searchProduct.value = '';
+  categoryFilter.value = '';
+  lowStockFilter.checked = false;
+  renderCatalog();
+}
+
+searchProduct.addEventListener('input', renderCatalog);
+categoryFilter.addEventListener('change', renderCatalog);
+lowStockFilter.addEventListener('change', renderCatalog);
+document.querySelector('#limpiar-catalogo').addEventListener('click', clearCatalogFilters);
+
+function renderCatalog() {
+  const query = searchProduct.value.trim().toLowerCase();
+  const products = catalog.filter(product =>
+    product.nombre.toLowerCase().includes(query) &&
+    (!categoryFilter.value || (product.categoria || '').toLowerCase() === categoryFilter.value) &&
+    (!lowStockFilter.checked || isLowStock(product))
+  );
   loading.classList.toggle('hidden', products.length > 0);
-  loading.textContent = products.length ? '' : 'Aún no hay productos registrados.';
+  loading.textContent = catalog.length ? 'No hay productos que coincidan con los filtros.' : 'Aún no hay productos registrados.';
   count.textContent = `${products.length} ${products.length === 1 ? 'producto' : 'productos'}`;
   const editButton = currentUser?.rol === 'ADMIN'
     ? product => `<button class="button edit" type="button" data-edit="${product.id}">Editar</button>`
     : () => '';
   productList.innerHTML = products.map(product => `
     <article class="product-card">
+      <p class="product-category">${escapeHtml(product.categoria || 'Sin categoría')}</p>
       <h3>${escapeHtml(product.nombre)}</h3>
-      <div class="product-meta"><span class="product-price">${formatPrice(product.precio)}</span><span class="stock">${product.existencias} disponibles</span></div>
+      <div class="product-meta"><span class="product-price">${formatPrice(product.precio)}</span><span class="stock${isLowStock(product) ? ' low' : ''}">${product.existencias === 0 ? 'Agotado' : product.existencias + ' disponibles' + (isLowStock(product) ? ' · Stock bajo' : '')}</span></div>
       ${editButton(product)}
     </article>`).join('');
   productList.querySelectorAll('[data-edit]').forEach(button => {
     button.addEventListener('click', () => editProduct(products.find(item => item.id === button.dataset.edit)));
   });
+}
+
+function renderProducts(products) {
+  catalog = products;
+  const selected = categoryFilter.value;
+  const categories = new Map();
+  for (const { categoria } of products) {
+    if (categoria) categories.set(categoria.toLowerCase(), categoria);
+  }
+  const suggestions = document.querySelector('#categorias');
+  suggestions.replaceChildren();
+  categoryFilter.replaceChildren(new Option('Todas las categorías', ''));
+  for (const key of [...categories.keys()].sort((a, b) => a.localeCompare(b, 'es'))) {
+    const label = categories.get(key);
+    suggestions.append(new Option(label, label));
+    categoryFilter.append(new Option(label, key));
+  }
+  if (categories.has(selected)) categoryFilter.value = selected;
+  renderCatalog();
+
+  const selectedSale = saleProduct.value;
+  const selectedReport = filterProduct.value;
   const options = products.length ? products.map(product => `<option value="${product.id}">${escapeHtml(product.nombre)} · ${product.existencias} disponibles</option>`).join('') : '<option value="">No hay productos</option>';
   saleProduct.innerHTML = options;
+  if (products.some(product => product.id === selectedSale)) saleProduct.value = selectedSale;
   filterProduct.innerHTML = '<option value="">Todos los productos</option>' + products.map(product => `<option value="${product.id}">${escapeHtml(product.nombre)}</option>`).join('');
+  if (products.some(product => product.id === selectedReport)) filterProduct.value = selectedReport;
 }
 
 function escapeHtml(value) {
@@ -179,14 +241,23 @@ function renderSummary(summary) {
 async function loadSales() {
   const query = queryString();
   try {
-    const [salesResponse, summaryResponse] = await Promise.all([apiFetch(`/api/ventas${query}`), apiFetch(`/api/ventas/resumen${query}`)]);
+    const salesResponse = await apiFetch(`/api/ventas${query}`);
     const sales = await salesResponse.json();
-    const summary = await summaryResponse.json();
-    if (!salesResponse.ok || !summaryResponse.ok) throw new Error(summary.mensaje || 'No se pudo cargar el historial.');
+    if (!salesResponse.ok) throw new Error(sales.mensaje || 'No se pudo cargar el historial.');
     renderSales(sales);
-    renderSummary(summary);
   } catch (error) {
     salesList.innerHTML = `<p class="message error">${escapeHtml(error.message)}</p>`;
+    return;
+  }
+  if (currentUser?.rol !== 'ADMIN') return;
+  try {
+    const response = await apiFetch(`/api/ventas/resumen${query}`);
+    if (!response.ok) throw new Error();
+    renderSummary(await response.json());
+  } catch {
+    renderSummary({ totalVentas: '—', unidadesVendidas: '—', importeTotal: 0, porProducto: [] });
+    document.querySelector('#summary-total').textContent = '—';
+    document.querySelector('#summary-products').textContent = 'No se pudo cargar el resumen.';
   }
 }
 
@@ -245,6 +316,7 @@ function updateUserStatus(id, activo) { updateUser(`/api/usuarios/${id}/estado`,
 function editProduct(product) {
   fields.id.value = product.id;
   fields.nombre.value = product.nombre;
+  fields.categoria.value = product.categoria || '';
   fields.precio.value = product.precio;
   fields.existencias.value = product.existencias;
   formTitle.textContent = 'Editar producto';
@@ -268,7 +340,7 @@ function resetForm() {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const id = fields.id.value;
-  const payload = { nombre: fields.nombre.value.trim(), precio: Number(fields.precio.value), existencias: Number(fields.existencias.value) };
+  const payload = { nombre: fields.nombre.value.trim(), categoria: fields.categoria.value.trim(), precio: Number(fields.precio.value), existencias: Number(fields.existencias.value) };
   const url = id ? `/api/productos/${id}` : '/api/productos';
   const method = id ? 'PUT' : 'POST';
   saveButton.disabled = true;

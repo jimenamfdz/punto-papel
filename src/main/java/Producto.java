@@ -17,7 +17,7 @@ public class Producto {
     private double precio;
     @Column(nullable = false)
     private int existencias;
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String categoria;
     @Column(name = "stock_minimo", nullable = false)
     private int stockMinimo;
@@ -48,10 +48,14 @@ public class Producto {
         if (!Double.isFinite(precio) || precio <= 0) {
             throw new IllegalArgumentException("El precio debe ser mayor que cero.");
         }
+        String categoriaLimpia = categoria == null ? "" : categoria.trim();
+        if (categoriaLimpia.length() > 100) {
+            throw new IllegalArgumentException("La categoría no puede superar los 100 caracteres.");
+        }
         this.nombre = nombre;
         this.precio = precio;
         this.existencias = existencias;
-        this.categoria = categoria == null ? "" : categoria.trim();
+        this.categoria = categoriaLimpia;
     }
 
     public UUID getId() {

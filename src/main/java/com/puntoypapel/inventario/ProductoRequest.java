@@ -3,7 +3,7 @@ package com.puntoypapel.inventario;
 public record ProductoRequest(String nombre, Double precio, Integer existencias, String categoria) {
 
     public ProductoRequest(String nombre, Double precio, Integer existencias) {
-        this(nombre, precio, existencias, "");
+        this(nombre, precio, existencias, null);
     }
 
     public void validarCamposObligatorios() {

@@ -62,12 +62,15 @@ class PersistenciaPostgresTest {
         JsonNode registrado;
         try (var app = iniciarAplicacion()) {
             assertEquals(200, peticionSinCredenciales(app, "GET", "/v3/api-docs").statusCode());
+            for (String ruta : new String[]{"/", "/styles.css", "/app.js"}) {
+                assertEquals(200, peticionSinCredenciales(app, "GET", ruta).statusCode(), ruta);
+            }
             assertEquals(401, peticionSinCredenciales(app, "GET", "/api/productos").statusCode());
             // El registro es público; después todas las operaciones usan Basic Auth.
             peticion(app, "POST", "/api/usuarios",
                     "{\"nombreUsuario\":\"admin\",\"password\":\"secreto123\",\"rol\":\"ADMIN\"}");
             var respuesta = peticion(app, "POST", "/api/productos",
-                    mapper.writeValueAsString(new ProductoRequest(nombre, 20.0, 10)));
+                    mapper.writeValueAsString(new ProductoRequest(nombre, 20.0, 10, "Escolar")));
             assertEquals(201, respuesta.statusCode());
             registrado = mapper.readTree(respuesta.body());
             id = registrado.get("id").asText();
@@ -84,6 +87,7 @@ class PersistenciaPostgresTest {
             assertEquals(200, respuesta.statusCode());
             actualizado = mapper.readTree(respuesta.body());
             assertEquals(id, actualizado.get("id").asText());
+            assertEquals("Escolar", actualizado.get("categoria").asText());
             assertEquals(45.5, actualizado.get("precio").asDouble());
             assertEquals(3, actualizado.get("existencias").asInt());
         }

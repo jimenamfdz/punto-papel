@@ -39,7 +39,7 @@ public class SeguridadConfig {
                                 "/api/usuarios/login").permitAll()
                         .requestMatchers("/api/saludo", "/", "/index.html", "/swagger-ui.html",
                                 "/swagger-ui/**", "/v3/api-docs/**",
-                                "/css/**", "/js/**", "/favicon.ico").permitAll()
+                                "/styles.css", "/app.js", "/css/**", "/js/**", "/favicon.ico").permitAll()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/productos/**")
                                 .hasAnyRole("ADMIN", "VENDEDOR")

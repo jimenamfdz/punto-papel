@@ -47,6 +47,10 @@
         <label for="nombre">Nombre</label>
         <input id="nombre" name="nombre" required maxlength="255" placeholder="Ej. Cuaderno profesional">
 
+        <label for="categoria">Categoría (opcional)</label>
+        <input id="categoria" list="categorias" maxlength="100" placeholder="Ej. Escritura">
+        <datalist id="categorias"></datalist>
+
         <div class="form-row">
           <div>
             <label for="precio">Precio</label>
@@ -91,12 +95,22 @@
         </div>
         <span id="product-count" class="count">0 productos</span>
       </div>
+      <div class="catalog-filters">
+        <label>Buscar por nombre
+          <input id="buscar-producto" type="search" placeholder="Ej. Lápiz">
+        </label>
+        <label>Categoría
+          <select id="categoria-filtro"><option value="">Todas las categorías</option></select>
+        </label>
+        <label class="stock-filter"><input type="checkbox" id="stock-bajo"> Solo stock bajo</label>
+        <button type="button" id="limpiar-catalogo" class="button secondary">Limpiar filtros</button>
+      </div>
       <div id="loading" class="empty-state">Cargando productos…</div>
       <div id="product-list" class="product-list" aria-live="polite"></div>
     </section>
   </main>
 
-  <section class="reports">
+  <section class="reports hidden">
     <div class="panel admin-only hidden">
       <div class="panel-heading">
         <div><p class="eyebrow">Reportes</p><h2>Resumen de ventas</h2></div>

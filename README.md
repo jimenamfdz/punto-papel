@@ -35,7 +35,7 @@ mvn test
 ## Endpoints actuales
 
 - `GET /api/saludo`
-- `GET /api/productos`
+- `GET /api/productos` — admite el filtro opcional `?categoria=Escritura`
 - `POST /api/productos`
 - `GET /api/productos/{id}` — consulta un producto por su identificador UUID.
 - `PUT /api/productos/{id}` — actualiza nombre, precio y existencias conservando el ID.
@@ -49,6 +49,17 @@ mvn test
 
 `main` contiene la versión estable. Cada función nueva se desarrolla en una rama
 `feature/...`, se prueba y después se integra mediante un Pull Request.
+
+### Buscar productos en el catálogo
+
+En **Productos** puedes combinar la búsqueda parcial por nombre, la categoría y
+**Solo stock bajo**. Este último incluye los artículos agotados y los que están
+en su mínimo o por debajo. **Limpiar filtros** vuelve a mostrar el catálogo
+completo. Estos filtros no afectan las ventas ni su historial.
+
+Como administrador puedes escribir una categoría o reutilizar una sugerencia.
+La API acepta `categoria` en el registro y la edición (máximo 100 caracteres).
+En una actualización, omitir el campo conserva la categoría y enviar `""` la borra.
 
 ### Registrar y consultar un producto por ID
 
